@@ -20,8 +20,9 @@ app.use("/api/payment", paymentRoutes);
 
 // test route (VERY IMPORTANT)
 app.get("/", (req, res) => {
-  res.send("Backend is running on Vercel");
+  res.status(200).send("API is running...");
 });
+
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
