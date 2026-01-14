@@ -27,6 +27,16 @@ app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
 
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    status: "OK",
+    service: "resume-builder-backend",
+    env: process.env.NODE_ENV,
+    time: new Date().toISOString()
+  });
+});
+
+
 
 // ❌ REMOVE app.listen()
 // ❌ DO NOT start server manually
