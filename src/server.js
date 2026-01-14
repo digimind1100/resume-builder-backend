@@ -51,10 +51,12 @@ app.listen(PORT, () => {
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "OK",
+    message: "Backend is running",
     env: process.env.NODE_ENV,
     time: new Date().toISOString()
   });
 });
+
 
 
 /* ---------- DEBUG ---------- */
