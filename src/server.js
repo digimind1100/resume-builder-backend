@@ -62,17 +62,6 @@ app.listen(PORT, () => {
   console.log(`Backend running on http://localhost:${PORT}`);
 });
 
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "OK",
-    service: "resume-builder-backend",
-    env: process.env.NODE_ENV,
-    time: new Date().toISOString()
-  });
-});
-
-
-
 
 /* ---------- DEBUG ---------- */
 console.log("JWT_SECRET:", process.env.JWT_SECRET ? "FOUND" : "MISSING");
