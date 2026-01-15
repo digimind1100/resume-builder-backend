@@ -18,6 +18,18 @@ import path from "path";
 
 const app = express();
 
+app.use(
+  cors({
+    origin: [
+      "https://www.resumebuilder.pk",
+      "https://resumebuilder.pk"
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    credentials: true
+  })
+);
+
+
 /* ---------- MIDDLEWARE ---------- */
 app.use(cors());
 app.use(express.json());
@@ -30,6 +42,8 @@ app.use("/api/payfast", payfastRoutes);
 app.use("/api/payfast", webhookRoutes);
 app.use("/api/share", shareRoutes);
 app.use("/resumes", express.static(path.join(process.cwd(), "public/resumes")));
+
+
 
 /* ---------- TEST ROUTE ---------- */
 app.get("/", (req, res) => {
@@ -49,7 +63,7 @@ app.listen(PORT, () => {
 });
 
 app.get("/api/health", (req, res) => {
-  res.status(200).json({
+  res.json({
     status: "OK",
     service: "resume-builder-backend",
     env: process.env.NODE_ENV,
