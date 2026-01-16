@@ -1,7 +1,7 @@
-export default function handler(req, res) {
+module.exports = (req, res) => {
   res.status(200).json({
     success: true,
     message: "Backend testing endpoint is LIVE 🚀",
     time: new Date().toISOString(),
   });
-}
+};
