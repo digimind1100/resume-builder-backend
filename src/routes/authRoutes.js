@@ -1,144 +1,93 @@
-// src/routes/authRoutes.js
-import express from "express";
-import bcrypt from "bcrypt";
-import User from "../models/User.js";
-import { createToken } from "../utils/jwt.js";
-import requireAuth from "../middleware/auth.js";
+/* src/routes/authRoutes.js */
 
+const express = require("express");
 const router = express.Router();
 
-// Helper to shape user object for frontend
-function toPublicUser(user) {
-  return {
-    id: user._id,
-    fullName: user.fullName,
-    email: user.email,
-    role: user.role,
-    isPaid: user.isPaid,
-    accessUntil: user.accessUntil, // ⭐ VERY IMPORTANT
-    plan: user.plan,
-  };
-}
-
-
-/* ---------- SIGNUP ---------- */
+/**
+ * POST /api/auth/signup
+ */
 router.post("/signup", async (req, res) => {
   try {
     const { fullName, email, password } = req.body;
 
-    if (!fullName || !email || !password) {
+    if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: "All fields required",
+        message: "Email and password are required",
       });
     }
 
-    const existing = await User.findOne({ email: email.toLowerCase() });
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: "Email already registered",
-      });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    const user = await User.create({
-      fullName,
-      email: email.toLowerCase(),
-      passwordHash,
-      role: "user",
-    });
-
-    const token = createToken(user);
-
-    return res.status(201).json({
+    // TEMP response (later DB logic add karenge)
+    return res.json({
       success: true,
-      user: toPublicUser(user),
-      token,
+      user: {
+        id: "test-user-id",
+        fullName: fullName || "Test User",
+        email,
+      },
+      message: "Signup route working ✅",
     });
   } catch (err) {
     console.error("Signup error:", err);
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
-      message: "Server error",
+      message: "Internal server error",
     });
   }
 });
 
-/* ---------- LOGIN ---------- */
+/**
+ * POST /api/auth/login
+ */
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      return res.status(401).json({
+    if (!email || !password) {
+      return res.status(400).json({
         success: false,
-        message: "Invalid credentials",
-      });
-    }
-
-    const isMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid credentials",
-      });
-    }
-
-    const token = createToken(user);
-
-    return res.json({
-      success: true,
-      user: toPublicUser(user),
-      token,
-    });
-  } catch (err) {
-    console.error("Login error:", err);
-    return res.status(500).json({
-      success: false,
-      message: "Server error",
-    });
-  }
-});
-
-/* ---------- ME ---------- */
-// GET /api/auth/me
-router.get("/me", requireAuth, async (req, res) => {
-  try {
-    const user = await User.findById(req.user.id).select(
-      "_id fullName email role isPaid paidTemplate paidAt"
-    );
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
+        message: "Email and password are required",
       });
     }
 
     return res.json({
       success: true,
       user: {
-        id: user._id.toString(),
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role,
-        isPaid: user.isPaid,
-        paidTemplate: user.paidTemplate,
-        paidAt: user.paidAt,
+        id: "test-user-id",
+        email,
       },
+      message: "Login route working ✅",
     });
   } catch (err) {
-    console.error("ME ERROR:", err);
-    return res.status(500).json({
+    console.error("Login error:", err);
+    res.status(500).json({
       success: false,
-      message: "Server error",
+      message: "Internal server error",
     });
   }
 });
 
+/**
+ * GET /api/auth/me
+ */
+router.get("/me", (req, res) => {
+  res.json({
+    success: true,
+    user: {
+      id: "test-user-id",
+      email: "test@example.com",
+    },
+  });
+});
 
+/**
+ * POST /api/auth/logout
+ */
+router.post("/logout", (req, res) => {
+  res.json({
+    success: true,
+    message: "Logout working ✅",
+  });
+});
 
-export default router;
+module.exports = router; // 🔥 THIS LINE IS CRITICAL
