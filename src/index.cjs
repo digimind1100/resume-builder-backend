@@ -1,44 +1,40 @@
-require("dotenv").config();
+/* src/index.cjs */
+
 const express = require("express");
 const cors = require("cors");
-const connectDB = require("./config/db");
-const authRoutes = require("./routes/authRoutes");
-const paymentRoutes = require("./routes/paymentRoutes");
 
+// 🔹 Create app
 const app = express();
 
-// middleware
-app.use(cors());
+// 🔹 Middlewares
 app.use(express.json());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "*",
+    credentials: true,
+  })
+);
 
-// DB connection
-connectDB();
-
-// routes
-app.use("/api/auth", authRoutes);
-app.use("/api/payment", paymentRoutes);
-
-// test route (VERY IMPORTANT)
-app.get("/", (req, res) => {
-  res.status(200).send("API is running...");
-});
-
-app.get("/favicon.ico", (req, res) => {
-  res.status(204).end();
-});
-
+// 🔹 Health check (IMPORTANT for Railway)
 app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    status: "OK",
-    service: "resume-builder-backend",
-    env: process.env.NODE_ENV,
-    time: new Date().toISOString()
-  });
+  res.json({ ok: true });
 });
 
+// 🔹 Import routes (MUST be CommonJS exports)
+const authRoutes = require("./routes/authRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
+const promoRoutes = require("./routes/promoRoutes");
+const shareRoutes = require("./routes/shareRoutes");
 
+// 🔹 Use routes (THIS is where your crash was)
+app.use("/api/auth", authRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/promo", promoRoutes);
+app.use("/api/share", shareRoutes);
 
-// ❌ REMOVE app.listen()
-// ❌ DO NOT start server manually
+// 🔹 Start server (Railway compatible)
+const PORT = process.env.PORT || 3001;
 
-module.exports = app;
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
