@@ -67,18 +67,13 @@ router.post("/login", async (req, res) => {
   }
 });
 
-/**
- * GET /api/auth/me
- */
 router.get("/me", (req, res) => {
-  res.json({
-    success: true,
-    user: {
-      id: "test-user-id",
-      email: "test@example.com",
-    },
+  return res.status(401).json({
+    success: false,
+    message: "Not authenticated",
   });
 });
+
 
 /**
  * POST /api/auth/logout
