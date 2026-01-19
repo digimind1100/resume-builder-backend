@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+const mongoose = require("mongoose");
 
 const promoCodeSchema = new mongoose.Schema(
   {
@@ -28,4 +28,4 @@ const promoCodeSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.model("PromoCode", promoCodeSchema);
+module.exports = mongoose.model("PromoCode", promoCodeSchema);
