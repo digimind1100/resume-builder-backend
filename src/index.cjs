@@ -48,6 +48,10 @@ app.use("/api/auth", authRoutes);
 const promoRoutes = require("./routes/promoRoutes");
 app.use("/api/promo", promoRoutes);
 
+const adminPromoRoutes = require("./routes/adminPromoRoutes");
+app.use("/api/admin", adminPromoRoutes);
+
+
 /* 🚀 Start */
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {

@@ -7,7 +7,7 @@ const router = express.Router();
 
 /**
  * POST /api/promo/redeem
- * TEMP: Auth removed to avoid crash
+ * TEMP: Auth removed (testing only)
  */
 router.post("/redeem", async (req, res) => {
   try {
@@ -32,7 +32,7 @@ router.post("/redeem", async (req, res) => {
       });
     }
 
-    // ⚠️ TEMP USER FETCH (first user for stability)
+    // TEMP: attach promo to first user (testing)
     const user = await User.findOne();
     if (!user) {
       return res.status(404).json({
@@ -48,7 +48,7 @@ router.post("/redeem", async (req, res) => {
     promo.usedAt = new Date();
     await promo.save();
 
-    res.json({
+    return res.json({
       success: true,
       user: {
         id: user._id,
@@ -60,7 +60,7 @@ router.post("/redeem", async (req, res) => {
     });
   } catch (err) {
     console.error("Promo redeem error:", err);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Promo redemption failed",
     });
