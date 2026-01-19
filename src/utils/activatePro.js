@@ -1,10 +1,11 @@
 // backend/src/utils/activatePro.js
+// ✅ CommonJS version (Railway + index.cjs compatible)
 
 /**
  * Activate Monthly Pro plan for a user
  * Duration: 30 days
  */
-export async function activateMonthlyPro(user) {
+const activateMonthlyPro = async (user) => {
   if (!user) {
     throw new Error("User not provided to activateMonthlyPro");
   }
@@ -24,13 +25,13 @@ export async function activateMonthlyPro(user) {
 
   await user.save();
   return user;
-}
+};
 
 /**
  * Activate Promo Pro plan for a user
  * Duration: 24 hours
  */
-export async function activatePromoPro(user) {
+const activatePromoPro = async (user) => {
   if (!user) {
     throw new Error("User not provided to activatePromoPro");
   }
@@ -50,4 +51,9 @@ export async function activatePromoPro(user) {
 
   await user.save();
   return user;
-}
+};
+
+module.exports = {
+  activateMonthlyPro,
+  activatePromoPro,
+};
