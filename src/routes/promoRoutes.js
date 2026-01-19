@@ -1,14 +1,25 @@
-import express from "express";
-import PromoCode from "../models/PromoCode.js";
-import User from "../models/User.js";
-import requireAuth from "../middleware/auth.js";
-import { activatePromoPro } from "../utils/activatePro.js";
+const express = require("express");
+const PromoCode = require("../models/PromoCode");
+const User = require("../models/User");
+const requireAuth = require("../middleware/auth");
+const { activatePromoPro } = require("../utils/activatePro");
 
 const router = express.Router();
 
+/**
+ * POST /api/promo/redeem
+ * Redeem promo code (AUTH REQUIRED)
+ */
 router.post("/redeem", requireAuth, async (req, res) => {
   try {
     const { code } = req.body;
+
+    if (!code) {
+      return res.status(400).json({
+        success: false,
+        message: "Promo code is required",
+      });
+    }
 
     const promo = await PromoCode.findOne({
       code: code.toUpperCase(),
@@ -23,10 +34,17 @@ router.post("/redeem", requireAuth, async (req, res) => {
     }
 
     const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
 
-    // ✅ USE CENTRAL LOGIC
+    // ✅ Activate PRO access
     await activatePromoPro(user);
 
+    // ✅ Mark promo as used
     promo.isUsed = true;
     promo.usedBy = user._id;
     promo.usedAt = new Date();
@@ -46,8 +64,11 @@ router.post("/redeem", requireAuth, async (req, res) => {
     });
   } catch (err) {
     console.error("Promo redeem error:", err);
-    res.status(500).json({ success: false, message: "Promo redemption failed" });
+    res.status(500).json({
+      success: false,
+      message: "Promo redemption failed",
+    });
   }
 });
 
-export default router;
+module.exports = router;
