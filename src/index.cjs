@@ -37,13 +37,12 @@ app.get("/api/health", (req, res) => {
 const authRoutes = require("./routes/authRoutes");
 app.use("/api/auth", authRoutes);
 
-/* ✅ PROMO REDEEM ROUTES (USER) */
-const promoRoutes = require("./routes/promoRoutes");
-app.use("/api/promo", promoRoutes);
+/* ❌ PROMO ROUTES TEMPORARILY DISABLED (CAUSE OF CRASH) */
+// const promoRoutes = require("./routes/promoRoutes");
+// app.use("/api/promo", promoRoutes);
 
-/* ✅ ADMIN PROMO GENERATE ROUTES */
-const adminPromoRoutes = require("./routes/adminPromoRoutes");
-app.use("/api/admin", adminPromoRoutes);
+// const adminPromoRoutes = require("./routes/adminPromoRoutes");
+// app.use("/api/admin", adminPromoRoutes);
 
 /* 🚀 Start server (Railway compatible) */
 const PORT = process.env.PORT || 3001;
