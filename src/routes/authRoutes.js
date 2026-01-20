@@ -28,6 +28,7 @@ router.post("/signup", async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
+console.log("SIGNUP DATA:", fullName, email);
 
     const user = await User.create({
       fullName,
@@ -52,12 +53,12 @@ router.post("/signup", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("Signup error:", err);
-    res.status(500).json({
-      success: false,
-      message: "Signup failed",
-    });
-  }
+  console.error("Signup error FULL:", err.message);
+  res.status(500).json({
+    success: false,
+    message: "Signup failed",
+  });
+}
 });
 
 /**
