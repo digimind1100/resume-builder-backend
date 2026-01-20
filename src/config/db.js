@@ -6,7 +6,7 @@ const connectDB = async () => {
     const mongoUri = process.env.MONGODB_URI;
 
     if (!mongoUri) {
-      console.error("❌ MONGODB_URI is missing");
+      console.error("❌ MONGODB_URI is missing in environment variables");
       process.exit(1);
     }
 
