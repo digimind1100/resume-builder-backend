@@ -1,5 +1,5 @@
 const express = require("express");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
@@ -27,7 +27,7 @@ router.post("/signup", async (req, res) => {
       });
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcryptjs.hash(password, 10);
 console.log("SIGNUP DATA:", fullName, email);
 
     const user = await User.create({
@@ -83,7 +83,7 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    const isMatch = await bcryptjs.compare(password, user.passwordHash);
     if (!isMatch) {
       return res.status(400).json({
         success: false,
