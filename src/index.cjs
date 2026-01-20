@@ -1,11 +1,9 @@
 const express = require("express");
 const cors = require("cors");
-
-const connectDB = require("./config/db"); // ✅ USE CENTRAL DB FILE
+const connectDB = require("./config/db");
 
 const app = express();
 
-/* 🔐 CORS */
 const allowedOrigins = [
   "https://www.resumebuilder.pk",
   "https://resumebuilder.pk",
@@ -17,35 +15,32 @@ app.use(
     origin: function (origin, callback) {
       if (!origin) return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error("Not allowed by CORS"));
+
+      console.log("❌ CORS BLOCKED ORIGIN:", origin);
+      return callback(null, false);
     },
     credentials: true,
   })
 );
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-/* ✅ CONNECT DATABASE (ONCE) */
 connectDB();
 
-/* ✅ Health */
 app.get("/api/health", (req, res) => {
   res.json({ ok: true });
 });
 
-/* ✅ Auth */
-const authRoutes = require("./routes/authRoutes");
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", require("./routes/authRoutes"));
+app.use("/api/promo", require("./routes/promoRoutes"));
+app.use("/api/admin", require("./routes/adminPromoRoutes"));
 
-/* ✅ Promo redeem */
-const promoRoutes = require("./routes/promoRoutes");
-app.use("/api/promo", promoRoutes);
+app.use((err, req, res, next) => {
+  console.error("🔥 GLOBAL ERROR:", err.message);
+  res.status(500).json({ success: false, message: "Server error" });
+});
 
-/* ✅ Admin promo */
-const adminPromoRoutes = require("./routes/adminPromoRoutes");
-app.use("/api/admin", adminPromoRoutes);
-
-/* 🚀 Start */
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log("🚀 Server running on", PORT);
