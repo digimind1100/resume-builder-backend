@@ -10,55 +10,69 @@ const router = express.Router();
  */
 router.post("/signup", async (req, res) => {
   try {
+    console.log("SIGNUP HIT");
+    console.log("BODY:", req.body);
+
     const { fullName, email, password } = req.body;
 
     if (!fullName || !email || !password) {
+      console.log("❌ Missing fields");
       return res.status(400).json({
         success: false,
         message: "All fields are required",
       });
     }
 
-    const existingUser = await User.findOne({ email });
+    console.log("CHECKING USER...");
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
+
     if (existingUser) {
+      console.log("❌ USER EXISTS");
       return res.status(400).json({
         success: false,
         message: "Email already registered",
       });
     }
 
-    const passwordHash = await bcryptjs.hash(password, 10);
-console.log("SIGNUP DATA:", fullName, email);
+    console.log("HASHING PASSWORD...");
+    const passwordHash = await bcrypt.hash(password, 10);
 
+    console.log("CREATING USER...");
     const user = await User.create({
       fullName,
-      email,
+      email: email.toLowerCase(),
       passwordHash,
     });
 
+    console.log("USER CREATED:", user._id);
+
+    console.log("SIGNING JWT...");
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
 
-    res.json({
+    console.log("SIGNUP SUCCESS");
+
+    return res.json({
       success: true,
       token,
       user: {
         id: user._id,
-        fullName: user.fullName,
         email: user.email,
-        isPaid: user.isPaid,
       },
     });
   } catch (err) {
-  console.error("Signup error FULL:", err.message);
-  res.status(500).json({
-    success: false,
-    message: "Signup failed",
-  });
-}
+    console.error("🔥 SIGNUP ERROR FULL 🔥");
+    console.error(err.message);
+    console.error(err.stack);
+
+    return res.status(500).json({
+      success: false,
+      message: "Signup failed",
+    });
+  }
 });
 
 /**
