@@ -29,6 +29,8 @@ mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => {
     console.log("MongoDB connected");
+    console.log("🧠 CONNECTED DB NAME:", mongoose.connection.name);
+
   })
   .catch((err) => {
     console.error("MongoDB connection error:", err.message);
