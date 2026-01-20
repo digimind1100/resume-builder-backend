@@ -1,5 +1,5 @@
 const express = require("express");
-const bcrypt = require("bcryptjs");
+const bcryptjs = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
@@ -10,52 +10,38 @@ const router = express.Router();
  */
 router.post("/signup", async (req, res) => {
   try {
-    console.log("SIGNUP HIT");
-    console.log("BODY:", req.body);
-
     const { fullName, email, password } = req.body;
 
     if (!fullName || !email || !password) {
-      console.log("❌ Missing fields");
       return res.status(400).json({
         success: false,
         message: "All fields are required",
       });
     }
 
-    console.log("CHECKING USER...");
     const existingUser = await User.findOne({ email: email.toLowerCase() });
-
     if (existingUser) {
-      console.log("❌ USER EXISTS");
       return res.status(400).json({
         success: false,
         message: "Email already registered",
       });
     }
 
-    console.log("HASHING PASSWORD...");
     const passwordHash = await bcrypt.hash(password, 10);
 
-    console.log("CREATING USER...");
     const user = await User.create({
       fullName,
       email: email.toLowerCase(),
       passwordHash,
     });
 
-    console.log("USER CREATED:", user._id);
-
-    console.log("SIGNING JWT...");
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
 
-    console.log("SIGNUP SUCCESS");
-
-    return res.json({
+    return res.status(201).json({
       success: true,
       token,
       user: {
@@ -64,16 +50,14 @@ router.post("/signup", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("🔥 SIGNUP ERROR FULL 🔥");
-    console.error(err.message);
-    console.error(err.stack);
-
+    console.error("SIGNUP ERROR:", err);
     return res.status(500).json({
       success: false,
       message: "Signup failed",
     });
   }
 });
+
 
 /**
  * POST /api/auth/login
