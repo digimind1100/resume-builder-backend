@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
-const mongoose = require("mongoose");
+
+const connectDB = require("./config/db"); // ✅ USE CENTRAL DB FILE
 
 const app = express();
 
@@ -24,18 +25,8 @@ app.use(
 
 app.use(express.json());
 
-/* ✅ MONGODB CONNECT (MUST LOG) */
-mongoose
-  .connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log("MongoDB connected");
-    console.log("🧠 CONNECTED DB NAME:", mongoose.connection.name);
-
-  })
-  .catch((err) => {
-    console.error("MongoDB connection error:", err.message);
-    process.exit(1);
-  });
+/* ✅ CONNECT DATABASE (ONCE) */
+connectDB();
 
 /* ✅ Health */
 app.get("/api/health", (req, res) => {
@@ -50,12 +41,12 @@ app.use("/api/auth", authRoutes);
 const promoRoutes = require("./routes/promoRoutes");
 app.use("/api/promo", promoRoutes);
 
+/* ✅ Admin promo */
 const adminPromoRoutes = require("./routes/adminPromoRoutes");
 app.use("/api/admin", adminPromoRoutes);
-
 
 /* 🚀 Start */
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
-  console.log("Server running on", PORT);
+  console.log("🚀 Server running on", PORT);
 });
