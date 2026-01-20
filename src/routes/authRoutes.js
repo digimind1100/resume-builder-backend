@@ -42,13 +42,16 @@ router.post("/signup", async (req, res) => {
     );
 
     return res.status(201).json({
-      success: true,
-      token,
-      user: {
-        id: user._id,
-        email: user.email,
-      },
-    });
+  success: true,
+  token,
+  user: {
+    id: user._id,
+    fullName: user.fullName, // ✅ ADD THIS
+    email: user.email,
+    isPaid: user.isPaid,
+  },
+});
+
   } catch (err) {
     console.error("SIGNUP ERROR:", err);
     return res.status(500).json({
