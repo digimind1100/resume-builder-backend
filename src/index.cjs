@@ -4,7 +4,7 @@ const connectDB = require("./config/db");
 
 const app = express();
 
-import cors from "cors";
+const cors = require("cors");
 
 const allowedOrigins = [
   "https://www.resumebuilder.pk",
@@ -16,7 +16,6 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: function (origin, callback) {
-      // Allow server-to-server & tools like Postman
       if (!origin) return callback(null, true);
 
       if (allowedOrigins.includes(origin)) {
@@ -24,8 +23,6 @@ app.use(
       }
 
       console.log("❌ CORS BLOCKED ORIGIN:", origin);
-
-      // 🔥 IMPORTANT FIX
       return callback(new Error("Not allowed by CORS"), false);
     },
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -33,6 +30,9 @@ app.use(
     credentials: true,
   })
 );
+
+app.options("*", cors());
+
 
 // 🔥 REQUIRED FOR PREFLIGHT
 app.options("*", cors());
