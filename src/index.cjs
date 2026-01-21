@@ -4,8 +4,6 @@ const connectDB = require("./config/db");
 
 const app = express();
 
-const cors = require("cors");
-
 const allowedOrigins = [
   "https://www.resumebuilder.pk",
   "https://resumebuilder.pk",
