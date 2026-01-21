@@ -39,7 +39,6 @@ export async function login(data) {
     };
   }
 }
-
 export async function getCurrentUser(token) {
   try {
     const res = await API.get("/auth/me", {
@@ -49,10 +48,12 @@ export async function getCurrentUser(token) {
     });
 
     return {
-      ok: true,
+      success: true,          // ✅ CONSISTENT FLAG
       user: res.data.user,
     };
-  } catch {
-    return { ok: false };
+  } catch (err) {
+    return {
+      success: false,
+    };
   }
 }

@@ -61,7 +61,6 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-
 /**
  * POST /api/auth/login
  */
