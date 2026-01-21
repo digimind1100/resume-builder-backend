@@ -2,17 +2,19 @@ const express = require("express");
 const PromoCode = require("../models/PromoCode");
 const User = require("../models/User");
 const { activatePromoPro } = require("../utils/activatePro");
+const auth = require("../middleware/auth"); // 🔐 JWT auth middleware
 
 const router = express.Router();
 
 /**
  * POST /api/promo/redeem
- * TEMP: Auth removed (testing only)
+ * 🔐 Redeem promo code for LOGGED-IN user
  */
-router.post("/redeem", async (req, res) => {
+router.post("/redeem", auth, async (req, res) => {
   try {
     const { code } = req.body;
 
+    // 1️⃣ Validate input
     if (!code) {
       return res.status(400).json({
         success: false,
@@ -20,6 +22,7 @@ router.post("/redeem", async (req, res) => {
       });
     }
 
+    // 2️⃣ Find unused promo
     const promo = await PromoCode.findOne({
       code: code.toUpperCase(),
       isUsed: false,
@@ -32,26 +35,31 @@ router.post("/redeem", async (req, res) => {
       });
     }
 
-    // TEMP: attach promo to first user (testing)
-    const user = await User.findOne();
-    if (!user) {
-      return res.status(404).json({
+    // 3️⃣ Logged-in user (from JWT)
+    const user = req.user;
+
+    if (user.isPaid) {
+      return res.status(400).json({
         success: false,
-        message: "No user found",
+        message: "User already has premium access",
       });
     }
 
+    // 4️⃣ Activate premium for user
     await activatePromoPro(user);
 
+    // 5️⃣ Mark promo as used
     promo.isUsed = true;
     promo.usedBy = user._id;
     promo.usedAt = new Date();
     await promo.save();
 
+    // 6️⃣ Return UPDATED user (🔥 frontend depends on this)
     return res.json({
       success: true,
       user: {
         id: user._id,
+        fullName: user.fullName,
         email: user.email,
         isPaid: user.isPaid,
         plan: user.plan,
