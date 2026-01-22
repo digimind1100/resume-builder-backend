@@ -1,16 +1,11 @@
-import express from "express";
-import User from "../models/User.js";
-import requireAuth from "../middleware/auth.js";
-import { requireAdmin } from "../middleware/auth.js";
-import Payment from "../models/Payment.js";
-import { activateMonthlyPro } from "../utils/activatePro.js";
-
+const express = require("express");
+const User = require("../models/User"); // assume User model already CommonJS
+const requireAuth = require("../middleware/auth");
+const { requireAdmin } = require("../middleware/auth");
+const Payment = require("../models/Payment.cjs");
+const { activateMonthlyPro } = require("../utils/activatePro");
 
 const router = express.Router();
-
-
-
-
 
 /**
  * =================================================
@@ -179,4 +174,4 @@ router.post(
   }
 );
 
-export default router;
+module.exports = router;
