@@ -11,11 +11,7 @@ const allowedOrigins = [
   "https://www.resumebuilder.pk",
   "https://resumebuilder.pk",
   "http://localhost:5173",
-<<<<<<< HEAD
   "http://localhost:3000",
-=======
-  "http://localhost:3000"
->>>>>>> 8cfc2ef02cc3339f70804ae5d98723718787d51d
 ];
 
 app.use(
@@ -37,22 +33,12 @@ app.use(
   })
 );
 
-<<<<<<< HEAD
 // required for preflight requests
 app.options("*", cors());
 
 /* ===============================
    🧠 BODY PARSERS
    =============================== */
-=======
-app.options("*", cors());
-
-
-// 🔥 REQUIRED FOR PREFLIGHT
-app.options("*", cors());
-
-
->>>>>>> 8cfc2ef02cc3339f70804ae5d98723718787d51d
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -74,11 +60,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/promo", require("./routes/promoRoutes"));
 app.use("/api/admin", require("./routes/adminPromoRoutes"));
-<<<<<<< HEAD
 app.use("/api/payments", require("./routes/paymentRoutes.cjs")); // ✅ IMPORTANT
-=======
-app.use("/api/payments", require("./routes/paymentRoutes.cjs"));
->>>>>>> 8cfc2ef02cc3339f70804ae5d98723718787d51d
 
 /* ===============================
    ❌ GLOBAL ERROR HANDLER

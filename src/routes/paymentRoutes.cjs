@@ -1,23 +1,12 @@
 const express = require("express");
-<<<<<<< HEAD
 const User = require("../models/User"); // assume User model already CommonJS
 const requireAuth = require("../middleware/auth");
 const { requireAdmin } = require("../middleware/auth");
-const Payment = require("../models/Payment.cjs");
-=======
-const User = require("../models/User");
-const requireAuth = require("../middleware/auth");
-const { requireAdmin } = require("../middleware/auth");
-const Payment = require("../models/Payment");
->>>>>>> 8cfc2ef02cc3339f70804ae5d98723718787d51d
+const Payment = require("../models/payment.cjs");
 const { activateMonthlyPro } = require("../utils/activatePro");
 
 const router = express.Router();
 
-<<<<<<< HEAD
-=======
-
->>>>>>> 8cfc2ef02cc3339f70804ae5d98723718787d51d
 /**
  * =================================================
  * USER: SUBMIT PAYMENT (EasyPaisa / JazzCash etc)

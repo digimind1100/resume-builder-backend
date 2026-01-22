@@ -52,9 +52,6 @@ const paymentSchema = new mongoose.Schema(
   }
 );
 
-<<<<<<< HEAD:src/models/Payment.cjs
 module.exports = mongoose.model("Payment", paymentSchema);
-=======
-module.exports = mongoose.model("Payment", PaymentSchema);
 
->>>>>>> 8cfc2ef02cc3339f70804ae5d98723718787d51d:src/models/Payment.js
+
