@@ -48,6 +48,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/promo", require("./routes/promoRoutes"));
 app.use("/api/admin", require("./routes/adminPromoRoutes"));
+app.use("/api/payments", require("./routes/paymentRoutes.cjs"));
 
 app.use((err, req, res, next) => {
   console.error("🔥 GLOBAL ERROR:", err.message);
