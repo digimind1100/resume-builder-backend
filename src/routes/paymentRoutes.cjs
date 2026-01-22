@@ -17,7 +17,7 @@ router.post("/submit", requireAuth, async (req, res) => {
     const { method, amount, transactionId } = req.body;
 
     if (!method || !amount || !transactionId) {
-      return res.status(200).json({
+      return res.status(400).json({
         success: false,
         message: "Missing payment details",
       });
