@@ -115,7 +115,6 @@ router.post("/login", async (req, res) => {
     });
   }
 });
-
 /**
  * GET /api/auth/me
  */
@@ -140,6 +139,7 @@ router.get("/me", async (req, res) => {
         id: user._id,
         fullName: user.fullName,
         email: user.email,
+        role: user.role,          // 🔥 THIS IS THE FIX
         isPaid: user.isPaid,
         plan: user.plan,
         accessUntil: user.accessUntil,
@@ -149,5 +149,6 @@ router.get("/me", async (req, res) => {
     res.status(401).json({ success: false });
   }
 });
+
 
 module.exports = router;
