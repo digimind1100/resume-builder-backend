@@ -1,12 +1,11 @@
 const express = require("express");
-const User = require("../models/User");
+const User = require("../models/User"); // assume User model already CommonJS
 const requireAuth = require("../middleware/auth");
 const { requireAdmin } = require("../middleware/auth");
-const Payment = require("../models/Payment");
+const Payment = require("../models/payment.cjs");
 const { activateMonthlyPro } = require("../utils/activatePro");
 
 const router = express.Router();
-
 
 /**
  * =================================================
