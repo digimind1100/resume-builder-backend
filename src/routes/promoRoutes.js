@@ -10,69 +10,94 @@ const router = express.Router();
  * POST /api/promo/redeem
  * 🔐 Redeem promo code for LOGGED-IN user
  */
+/**
+ * POST /api/promo/redeem
+ * 🔐 Redeem promo code for LOGGED-IN user
+ */
 router.post("/redeem", auth, async (req, res) => {
   try {
     const { code } = req.body;
 
     // 1️⃣ Validate input
-    if (!code) {
+    if (!code || typeof code !== "string") {
       return res.status(400).json({
         success: false,
         message: "Promo code is required",
       });
     }
 
-    // 2️⃣ Find unused promo
-    const promo = await PromoCode.findOne({
-      code: code.toUpperCase(),
-      isUsed: false,
+    // 2️⃣ Find promo (CASE INSENSITIVE)
+    const promo = await Promo.findOne({
+      code: code.trim().toUpperCase(),
+      isActive: true,
     });
 
     if (!promo) {
-      return res.status(400).json({
+      return res.status(404).json({
         success: false,
-        message: "Invalid or already used promo code",
+        message: "Invalid or expired promo code",
       });
     }
 
-    // 3️⃣ Logged-in user (from JWT)
-    const user = req.user;
+    // 3️⃣ Prevent reuse (if single-use)
+    if (promo.usedBy?.includes(req.user.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Promo code already used",
+      });
+    }
 
+    // 4️⃣ Fetch user
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // 5️⃣ Already premium check
     if (user.isPaid) {
       return res.status(400).json({
         success: false,
-        message: "User already has premium access",
+        message: "You already have premium access",
       });
     }
 
-    // 4️⃣ Activate premium for user
-    await activatePromoPro(user);
+    // 6️⃣ Activate premium (30 days example)
+    user.isPaid = true;
+    user.plan = "promo";
+    user.paidAt = new Date();
+    user.accessUntil = new Date(
+      Date.now() + 30 * 24 * 60 * 60 * 1000
+    );
 
-    // 5️⃣ Mark promo as used
-    promo.isUsed = true;
-    promo.usedBy = user._id;
-    promo.usedAt = new Date();
+    await user.save();
+
+    // 7️⃣ Mark promo used
+    promo.usedBy = promo.usedBy || [];
+    promo.usedBy.push(req.user.id);
+
+    // Optional: deactivate promo after first use
+    if (promo.singleUse === true) {
+      promo.isActive = false;
+    }
+
     await promo.save();
 
-    // 6️⃣ Return UPDATED user (🔥 frontend depends on this)
+    // 8️⃣ SUCCESS RESPONSE (IMPORTANT)
     return res.json({
       success: true,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        isPaid: user.isPaid,
-        plan: user.plan,
-        accessUntil: user.accessUntil,
-      },
+      message: "🎉 Premium unlocked via promo code!",
     });
   } catch (err) {
-    console.error("Promo redeem error:", err);
+    console.error("PROMO REDEEM ERROR:", err);
     return res.status(500).json({
       success: false,
-      message: "Promo redemption failed",
+      message: "Server error while redeeming promo",
     });
   }
 });
+
 
 module.exports = router;
