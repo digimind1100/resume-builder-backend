@@ -1,10 +1,17 @@
+import express from "express";
+import auth from "../middleware/auth.js";
+import Promo from "../models/Promo.js";   // ✅ FIX
+import User from "../models/User.js";     // ✅ REQUIRED
+
+const router = express.Router();
+
+
 const express = require("express");
 const PromoCode = require("../models/PromoCode");
 const User = require("../models/User");
 const { activatePromoPro } = require("../utils/activatePro");
 const auth = require("../middleware/auth"); // 🔐 JWT auth middleware
 
-const router = express.Router();
 
 /**
  * POST /api/promo/redeem
