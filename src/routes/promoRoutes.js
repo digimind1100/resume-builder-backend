@@ -1,22 +1,10 @@
-import express from "express";
-import auth from "../middleware/auth.js";
-import Promo from "../models/Promo.js";   // ✅ FIX
-import User from "../models/User.js";     // ✅ REQUIRED
+const express = require("express");
+const auth = require("../middleware/auth");
+const PromoCode = require("../models/PromoCode");
+const User = require("../models/User");
 
 const router = express.Router();
 
-
-const express = require("express");
-const PromoCode = require("../models/PromoCode");
-const User = require("../models/User");
-const { activatePromoPro } = require("../utils/activatePro");
-const auth = require("../middleware/auth"); // 🔐 JWT auth middleware
-
-
-/**
- * POST /api/promo/redeem
- * 🔐 Redeem promo code for LOGGED-IN user
- */
 /**
  * POST /api/promo/redeem
  * 🔐 Redeem promo code for LOGGED-IN user
@@ -33,8 +21,8 @@ router.post("/redeem", auth, async (req, res) => {
       });
     }
 
-    // 2️⃣ Find promo (CASE INSENSITIVE)
-    const promo = await Promo.findOne({
+    // 2️⃣ Find active promo (case-insensitive)
+    const promo = await PromoCode.findOne({
       code: code.trim().toUpperCase(),
       isActive: true,
     });
@@ -46,8 +34,11 @@ router.post("/redeem", auth, async (req, res) => {
       });
     }
 
-    // 3️⃣ Prevent reuse (if single-use)
-    if (promo.usedBy?.includes(req.user.id)) {
+    // 3️⃣ Prevent reuse
+    if (
+      Array.isArray(promo.usedBy) &&
+      promo.usedBy.some(id => id.toString() === req.user.id)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Promo code already used",
@@ -71,7 +62,7 @@ router.post("/redeem", auth, async (req, res) => {
       });
     }
 
-    // 6️⃣ Activate premium (30 days example)
+    // 6️⃣ Activate premium (30 days)
     user.isPaid = true;
     user.plan = "promo";
     user.paidAt = new Date();
@@ -83,20 +74,21 @@ router.post("/redeem", auth, async (req, res) => {
 
     // 7️⃣ Mark promo used
     promo.usedBy = promo.usedBy || [];
-    promo.usedBy.push(req.user.id);
+    promo.usedBy.push(user._id);
 
-    // Optional: deactivate promo after first use
     if (promo.singleUse === true) {
       promo.isActive = false;
     }
 
+    promo.usedAt = new Date();
     await promo.save();
 
-    // 8️⃣ SUCCESS RESPONSE (IMPORTANT)
+    // 8️⃣ SUCCESS
     return res.json({
       success: true,
       message: "🎉 Premium unlocked via promo code!",
     });
+
   } catch (err) {
     console.error("PROMO REDEEM ERROR:", err);
     return res.status(500).json({
@@ -105,6 +97,5 @@ router.post("/redeem", auth, async (req, res) => {
     });
   }
 });
-
 
 module.exports = router;

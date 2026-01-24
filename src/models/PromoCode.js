@@ -7,18 +7,28 @@ const promoCodeSchema = new mongoose.Schema(
       required: true,
       unique: true,
       uppercase: true,
+      trim: true,
     },
 
-    isUsed: {
+    // 🔥 Whether promo is active
+    isActive: {
       type: Boolean,
-      default: false,
+      default: true,
     },
 
-    usedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      default: null,
+    // 🔥 Single use or reusable promo
+    singleUse: {
+      type: Boolean,
+      default: true,
     },
+
+    // 🔥 Track all users who used this promo
+    usedBy: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
 
     usedAt: {
       type: Date,
