@@ -174,4 +174,55 @@ router.post(
   }
 );
 
+/**
+ * ADMIN: REJECT PAYMENT
+ */
+router.post(
+  "/admin/reject",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const { paymentId } = req.body;
+
+      if (!paymentId) {
+        return res.status(400).json({
+          success: false,
+          message: "Payment ID required",
+        });
+      }
+
+      const payment = await Payment.findById(paymentId);
+      if (!payment) {
+        return res.status(404).json({
+          success: false,
+          message: "Payment not found",
+        });
+      }
+
+      if (payment.status !== "pending") {
+        return res.status(400).json({
+          success: false,
+          message: "Payment already processed",
+        });
+      }
+
+      payment.status = "rejected";
+      await payment.save();
+
+      return res.json({
+        success: true,
+        message: "Payment rejected",
+      });
+    } catch (err) {
+      console.error("reject payment error:", err);
+      res.status(500).json({
+        success: false,
+        message: "Server error",
+      });
+    }
+  }
+);
+
+
 module.exports = router;
