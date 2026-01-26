@@ -13,6 +13,20 @@ app.use(express.urlencoded({ extended: true }));
 
 // Initialize OpenAI client
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+//=================================
+app.post("/api/suggest", (req, res) => {
+  return res.json({
+    items: ["Backend route is reachable ✅"],
+  });
+});
+
+app.post("/api/cover-letter", (req, res) => {
+  return res.json({
+    ok: true,
+    message: "Cover letter route reachable ✅",
+  });
+});
+//==============================
 
 // ===== Unified Suggestion Route =====
 app.post("/api/suggest", async (req, res) => {
