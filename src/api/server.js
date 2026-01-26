@@ -33,6 +33,8 @@ const client = new OpenAI({
    AI SUGGEST ROUTE
 ====================== */
 app.post("/api/suggest", async (req, res) => {
+  console.log("REQ BODY RECEIVED:", req.body);
+
   try {
     const { jobTitle, type } = req.body;
 
