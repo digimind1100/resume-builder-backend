@@ -1,130 +1,116 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import bodyParser from "body-parser";
 import OpenAI from "openai";
 
 dotenv.config();
 
 const app = express();
-app.use(cors());
-app.use(bodyParser.json());
+
+/* ======================
+   MIDDLEWARE
+====================== */
+app.use(cors({
+  origin: [
+    "https://www.resumebuilder.pk",
+    "https://your-frontend.vercel.app"
+  ],
+  methods: ["GET", "POST"],
+  allowedHeaders: ["Content-Type"],
+}));
+
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Initialize OpenAI client
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-//=================================
-app.post("/api/suggest", (req, res) => {
-  return res.json({
-    items: ["Backend route is reachable ✅"],
-  });
+/* ======================
+   OPENAI CLIENT
+====================== */
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
 });
 
-app.post("/api/cover-letter", (req, res) => {
-  return res.json({
-    ok: true,
-    message: "Cover letter route reachable ✅",
-  });
-});
-//==============================
-
-// ===== Unified Suggestion Route =====
+/* ======================
+   AI SUGGEST ROUTE
+====================== */
 app.post("/api/suggest", async (req, res) => {
   try {
     const { jobTitle, type } = req.body;
 
-    if (!type || !jobTitle) {
-      return res.status(400).json({ error: "type and jobTitle required" });
+    if (!jobTitle || !type) {
+      return res.status(400).json({
+        error: "jobTitle and type are required",
+      });
     }
 
-    let prompt;
-    if (type === "skills") {
-      prompt = `List 10 important professional skills for a ${jobTitle}. Respond only with a plain list.`;
-    } else if (type === "work") {
-      prompt = `List 10 relevant work experience bullet points for a ${jobTitle}. Respond only with a plain list.`;
+    let prompt = "";
+
+    if (type === "work") {
+      prompt = `List 10 professional work experience bullet points for a ${jobTitle}.`;
+    } else if (type === "skills") {
+      prompt = `List 10 professional skills for a ${jobTitle}.`;
     } else {
-      return res.status(400).json({ error: 'Invalid type. Must be "skills" or "work"' });
+      return res.status(400).json({ error: "Invalid type" });
     }
 
-    const response = await client.chat.completions.create({
+    const completion = await client.chat.completions.create({
       model: "gpt-3.5-turbo",
       messages: [{ role: "user", content: prompt }],
     });
 
-    const text = response.choices[0]?.message?.content || "";
+    const text = completion.choices[0]?.message?.content || "";
 
     const items = text
       .split("\n")
-      .map((line) => line.replace(/^\d+[\).\s-]*/, "").trim())
-      .filter((line) => line.length > 0);
+      .map(line => line.replace(/^[-•\d.\s]+/, "").trim())
+      .filter(Boolean);
 
     res.json({ items });
+
   } catch (error) {
-    console.error("❌ API Error:", error.response?.data || error.message);
+    console.error("❌ AI Suggest Error:", error.message);
     res.status(500).json({ error: "Failed to fetch suggestions" });
   }
 });
 
-// ===== Cover Letter Route =====
+/* ======================
+   COVER LETTER ROUTE
+====================== */
 app.post("/api/cover-letter", async (req, res) => {
   try {
-    const {
-      companyName,
-      jobTitle,
-      attentionName,
-      yourName,
-      selfIntro,
-      skillsInput,
-      experienceInput,
-      startGreeting,
-      endGreeting,
-    } = req.body;
+    const { companyName, jobTitle, yourName } = req.body;
 
     if (!companyName || !jobTitle || !yourName) {
-      return res.status(400).json({ error: "Company Name, Job Title, and Your Name are required" });
+      return res.status(400).json({ error: "Missing required fields" });
     }
 
-    // Explicit multi-paragraph prompt
     const prompt = `
-You are an expert professional resume and cover letter writer.
+Write a professional cover letter for:
 
-Write a **full professional cover letter** for the following details:
-
-Company Name: ${companyName}
+Company: ${companyName}
 Job Title: ${jobTitle}
-Attention Name: ${attentionName || 'Hiring Manager'}
-Applicant Name: ${yourName}
-Self Introduction: ${selfIntro}
-Skills: ${skillsInput}
-Experience: ${experienceInput}
-
-**Requirements:**
-- Start with "${startGreeting}".
-- Include an introduction paragraph, at least two body paragraphs describing skills, experience, and achievements, and a closing paragraph.
-- End with "${endGreeting}" followed by the applicant's name.
-- Make it suitable for an A4 page when printed.
-- Use proper paragraph breaks, professional tone, and formal language.
-- Return the cover letter as plain text preserving line breaks.
+Applicant: ${yourName}
 `;
 
     const completion = await client.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 1200, // allow multi-paragraph output
+      max_tokens: 1000,
     });
 
-    const coverLetter = completion.choices[0]?.message?.content || "";
-
-    res.json({ coverLetter });
+    res.json({
+      coverLetter: completion.choices[0]?.message?.content || "",
+    });
 
   } catch (error) {
-    console.error("❌ Cover Letter API Error:", error.response?.data || error.message);
+    console.error("❌ Cover Letter Error:", error.message);
     res.status(500).json({ error: "Failed to generate cover letter" });
   }
 });
 
-// ===== Start Server =====
-const PORT = 3002;
+/* ======================
+   START SERVER (RAILWAY SAFE)
+====================== */
+const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
 });
