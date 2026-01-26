@@ -58,3 +58,4 @@ export async function getCurrentUser(token) {
     };
   }
 }
+export default API;
