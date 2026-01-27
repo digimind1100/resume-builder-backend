@@ -49,11 +49,15 @@ router.post("/suggest", async (req, res) => {
 
     res.json({ items });
 
-  } catch (error) {
-    console.error("❌ AI Suggest Error:", error.message);
-    res.status(500).json({ error: "Failed to fetch suggestions" });
-  }
-});
+catch (error) {
+  console.error("❌ AI Suggest Error:", error);
+
+  res.status(500).json({
+    error: "Failed to fetch suggestions",
+    details: error.message || error.toString(),
+  });
+}
+
 
 /* ======================
    COVER LETTER ROUTE
