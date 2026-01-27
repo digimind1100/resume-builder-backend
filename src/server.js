@@ -44,13 +44,24 @@ router.post("/suggest", async (req, res) => {
 
    const items = text
   .split("\n")
-  .map(line => line.replace(/^[-•\d.\s]+/, "").trim())
+  .map(line =>
+    line
+      // remove bullets / numbering
+      .replace(/^[-•\d.\s]+/, "")
+      // remove markdown bold/italic (**text**, *text*, _text_)
+      .replace(/\*\*(.*?)\*\*/g, "$1")
+      .replace(/\*(.*?)\*/g, "$1")
+      .replace(/_(.*?)_/g, "$1")
+      // trim spaces
+      .trim()
+  )
   .filter(line =>
     line &&
     !line.toLowerCase().includes("certainly") &&
     !line.toLowerCase().includes("here are") &&
     !line.toLowerCase().includes("feel free")
   );
+
 
 
     return res.json({ items });
