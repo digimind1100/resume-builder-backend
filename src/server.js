@@ -14,7 +14,7 @@ const client = new OpenAI({
    AI SUGGEST ROUTE
 ====================== */
 router.post("/suggest", async (req, res) => {
-  console.log("REQ BODY RECEIVED:", req.body);
+  console.log("REQ BODY:", req.body);
 
   try {
     const { jobTitle, type } = req.body;
@@ -36,7 +36,7 @@ router.post("/suggest", async (req, res) => {
     }
 
     const completion = await client.chat.completions.create({
-      model: "gpt-4o-mini", // ✅ safer than gpt-3.5
+      model: "gpt-4o-mini",
       messages: [{ role: "user", content: prompt }],
     });
 
@@ -47,17 +47,16 @@ router.post("/suggest", async (req, res) => {
       .map(line => line.replace(/^[-•\d.\s]+/, "").trim())
       .filter(Boolean);
 
-    res.json({ items });
+    return res.json({ items });
 
-catch (error) {
-  console.error("❌ AI Suggest Error:", error);
-
-  res.status(500).json({
-    error: "Failed to fetch suggestions",
-    details: error.message || error.toString(),
-  });
-}
-
+  } catch (error) {
+    console.error("❌ AI Suggest Error:", error);
+    return res.status(500).json({
+      error: "Failed to fetch suggestions",
+      details: error.message,
+    });
+  }
+});
 
 /* ======================
    COVER LETTER ROUTE
@@ -84,15 +83,19 @@ Applicant: ${yourName}
       max_tokens: 1000,
     });
 
-    res.json({
+    return res.json({
       coverLetter: completion.choices[0]?.message?.content || "",
     });
 
   } catch (error) {
-    console.error("❌ Cover Letter Error:", error.message);
-    res.status(500).json({ error: "Failed to generate cover letter" });
+    console.error("❌ Cover Letter Error:", error);
+    return res.status(500).json({
+      error: "Failed to generate cover letter",
+    });
   }
 });
 
-/* 🔴 THIS LINE MUST BE LAST */
+/* ======================
+   EXPORT ROUTER
+====================== */
 module.exports = router;
