@@ -2,10 +2,10 @@
   "name": "resume-builder-backend",
   "version": "1.0.0",
   "description": "",
-  "main": "src/server.cjs",
+  "main": "server.js",
   "scripts": {
-    "dev": "nodemon src/server.cjs",
-    "start": "node src/server.cjs"
+    "dev": "nodemon server.js",
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",
