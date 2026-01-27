@@ -1,15 +1,12 @@
 {
   "name": "resume-builder-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "server.js",
+  "type": "commonjs",
+  "main": "src/index.cjs",
   "scripts": {
-    "dev": "nodemon server.js",
-    "start": "node server.js"
+    "dev": "nodemon src/index.cjs",
+    "start": "node src/index.cjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",

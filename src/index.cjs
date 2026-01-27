@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
+const OpenAI = require("openai");
 
 const app = express();
 
@@ -17,7 +18,6 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: function (origin, callback) {
-      // allow server-to-server, Postman, Railway health checks
       if (!origin) return callback(null, true);
 
       if (allowedOrigins.includes(origin)) {
@@ -55,12 +55,98 @@ app.get("/api/health", (req, res) => {
 });
 
 /* ===============================
-   🚏 ROUTES
+   🤖 OPENAI CLIENT
+   =============================== */
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+/* ===============================
+   🤖 AI SUGGEST ROUTE
+   =============================== */
+app.post("/api/suggest", async (req, res) => {
+  try {
+    const { jobTitle, type } = req.body;
+
+    if (!jobTitle || !type) {
+      return res.status(400).json({
+        error: "jobTitle and type are required",
+        received: req.body,
+      });
+    }
+
+    let prompt = "";
+
+    if (type === "work") {
+      prompt = `List 10 professional work experience bullet points for a ${jobTitle}.`;
+    } else if (type === "skills") {
+      prompt = `List 10 professional skills for a ${jobTitle}.`;
+    } else {
+      return res.status(400).json({ error: "Invalid type" });
+    }
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+    });
+
+    const text = completion.choices[0]?.message?.content || "";
+
+    const items = text
+      .split("\n")
+      .map(line => line.replace(/^[-•\d.\s]+/, "").trim())
+      .filter(Boolean);
+
+    res.json({ items });
+
+  } catch (err) {
+    console.error("❌ AI SUGGEST ERROR:", err.message);
+    res.status(500).json({ error: "Failed to fetch AI suggestions" });
+  }
+});
+
+/* ===============================
+   ✉️ COVER LETTER ROUTE
+   =============================== */
+app.post("/api/cover-letter", async (req, res) => {
+  try {
+    const { companyName, jobTitle, yourName } = req.body;
+
+    if (!companyName || !jobTitle || !yourName) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const prompt = `
+Write a professional cover letter for:
+
+Company: ${companyName}
+Job Title: ${jobTitle}
+Applicant: ${yourName}
+`;
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: 1000,
+    });
+
+    res.json({
+      coverLetter: completion.choices[0]?.message?.content || "",
+    });
+
+  } catch (err) {
+    console.error("❌ COVER LETTER ERROR:", err.message);
+    res.status(500).json({ error: "Failed to generate cover letter" });
+  }
+});
+
+/* ===============================
+   🚏 ROUTES (EXISTING)
    =============================== */
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/promo", require("./routes/promoRoutes"));
 app.use("/api/admin", require("./routes/adminPromoRoutes"));
-app.use("/api/payments", require("./routes/paymentRoutes.cjs")); // ✅ IMPORTANT
+app.use("/api/payments", require("./routes/paymentRoutes.cjs"));
 
 /* ===============================
    ❌ GLOBAL ERROR HANDLER
@@ -74,9 +160,9 @@ app.use((err, req, res, next) => {
 });
 
 /* ===============================
-   🚀 START SERVER
+   🚀 START SERVER (RAILWAY SAFE)
    =============================== */
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log("🚀 Server running on", PORT);
 });
