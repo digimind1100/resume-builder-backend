@@ -1,0 +1,115 @@
+[33mc8758c6[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m add admin.js
+[33m6d1ff8f[m update index.cjs
+[33m3f2c45d[m Add cookie-parser dependency
+[33mf180d14[m Add cookie-parser dependency
+[33m11acf52[m update index.cjs
+[33m3e86b71[m update index.cjs this update will kill 204
+[33mf786230[m update index.cjs
+[33m436deda[m update adminReviewController.js
+[33mbfb430f[m update reviewRoute.js
+[33m82b2844[m Fix admin pending reviews query
+[33m636bd33[m Fix review controller exports
+[33m22ab77c[m updat reviewController.js
+[33maddce3a[m update
+[33m9de4474[m Fix server self-import causing startup hang
+[33m7330e2d[m Align payment routes with new auth middleware exports
+[33m0c7f54a[m Fix promoRoutes auth middleware usage
+[33mb8e5a8a[m Fix auth middleware exports and imports
+[33m0cb8f59[m Fix auth middleware import path in review routes
+[33mabdd035[m Fix auth middleware path
+[33m74de81f[m Fix CommonJS import errors for reviews
+[33mcc541d1[m[33m ([m[1;31morigin/backend-stable-payments[m[33m)[m review added in backend
+[33m1d0929f[m update server.js for ** trim
+[33ma123e66[m update for popup trim text
+[33m5c2d04d[m server.js updte for trim items
+[33m3ea287a[m upate server.js
+[33mbb68a1c[m update server.js after OPENAI KEY update
+[33m4987123[m update server.js
+[33m6c721b2[m update server.js and index.cjs import server.js in index.cjs
+[33m48668d5[m update index.cjs and package.json
+[33me45427b[m update package.json
+[33mbfb869d[m change server.js path
+[33m9a4cd19[m update health
+[33ma6bc431[m update server.js for listen
+[33m1864e4b[m update app.post and add log
+[33m421dc81[m updat server.js ap.post
+[33m6a39360[m update server.js
+[33m6e61afa[m update default export
+[33m38c1656[m Fix AI popup API base URL for production
+[33mc44e1f0[m update backend
+[33m3bfd061[m update prmoCode
+[33m2f56375[m promoRoutes update
+[33m83e6068[m update promoRoutes dot jsx
+[33m2c0a2a6[m update promoRoutes dot js
+[33me93d0e9[m update modify rename Payment to payment
+[33mb7e51b8[m update auth routes me
+[33meeeecc0[m rename Payment.cjs to payment.cjs
+[33m1fb32ca[m temp rename payment model
+[33me1cbd3d[m add update error 400 to 200
+[33mcc2c9bb[m remove error update indexdotcs payment routes
+[33m11e0aea[m update ayment routes
+[33m52038c5[m update cors indexdotcjs
+[33m8cfc2ef[m update module paymentdotjs
+[33m3a35ea8[m update paymentRoutesdotcjs and rename file
+[33mc7f1afe[m update cors
+[33m697578e[m update indexdotcjs for cors
+[33m24b17aa[m update indexdotcjs
+[33mf6c0db5[m update authApidotjs
+[33mc65b0d5[m Auth middleware updated & promo redeem works
+[33mceca6a8[m Avator json update
+[33m350deb5[m Update indexdotjs for signup error
+[33md04c0fc[m update bcrypt
+[33md9fc9f7[m fix signup
+[33ma727f3d[m update
+[33m503e1e1[m update indexdotcjs
+[33m4f25350[m updat dbdotjs and indexdotcjs
+[33m40b4fa9[m log connected mongodb database name
+[33m8e11228[m stabilize jwt token helper
+[33m1b38dbb[m debug signup full logs
+[33m8ac8747[m clean install + bcryptjs only
+[33m2058636[m fix signup using bcryptjs
+[33m22303fc[m implement real signup and login with MongoDB
+[33m658d047[m update promoRoutesjs
+[33m2c4c690[m ensure mongodb connection
+[33m79d8f1b[m convert User model to commonjs
+[33ma98cfda[m convert activatePro to commonjs
+[33m7d0f66f[m stabilize promo redeem route
+[33mb15b95d[m fix promo redeem route commonjs
+[33mce28318[m Update indexcjs
+[33m6bcb228[m fix promo routes commonjs
+[33mf0dc926[m update authRoutes
+[33m67e0b48[m fix: proper CORS config for credentials
+[33m35f33fd[m fix: authRoutes CommonJS export for Railway
+[33m52a6c4f[m step: enable auth routes
+[33m1764c21[m test: isolate health endpoint
+[33mbe29ffb[m fix: express app.use handler must be function
+[33m1ce3b46[m fix: correct start script for Railway
+[33m80b608d[m Update for Railway
+[33m52687ac[m fix: use CommonJS export for test endpoint
+[33m7878972[m test: add backend test endpoint
+[33m02b9602[m make test-connection public with cors
+[33m7a0c805[m move login api to vercel serverless root api
+[33mc8d431c[m add serverless login api
+[33m1612b64[m fix api health issue
+[33m5915537[m fix vercel functions config
+[33m75e1236[m disable express start enable vercel serverless apis
+[33m10eec27[m remove vercel.json use default vercel api routing
+[33m1b4e15b[m fix vercel.json function config
+[33m7433202[m reset backend to pure vercel serverless health api
+[33m6cde9cc[m add vercel serverless health api
+[33m4117e4e[m add vercel health api with cors
+[33m7f8715f[m enable CORS for frontend domain
+[33m7761981[m Update vercel.js
+[33me28eb37[m add api health endpoint
+[33m91527f2[m add health endpoint
+[33md4d2e08[m fix deploy author
+[33m7a96314[m add API HEALTH IN SERVER
+[33m760d598[m Add root route and fix 404
+[33m56b2853[m Add root route and fix 404
+[33m8dffd21[m Remove invalid runtime config from vercel.json
+[33m9084a71[m add favicon
+[33m6a1930f[m Fix ES module crash by switching to .cjs
+[33m7c3bc92[m Force CommonJS runtime for Vercel
+[33m3c3855d[m Fix ES module issue: switch to CommonJS
+[33m35b5c98[m Initial backend deployment-ready structure
+[33m81bb65b[m Initial commit
