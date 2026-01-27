@@ -1,26 +1,7 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import OpenAI from "openai";
+const express = require("express");
+const OpenAI = require("openai");
 
-dotenv.config();
-
-const app = express();
-
-/* ======================
-   MIDDLEWARE
-====================== */
-app.use(cors({
-  origin: [
-    "https://www.resumebuilder.pk",
-    "https://your-frontend.vercel.app"
-  ],
-  methods: ["GET", "POST"],
-  allowedHeaders: ["Content-Type"],
-}));
-
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+const router = express.Router();
 
 /* ======================
    OPENAI CLIENT
@@ -32,7 +13,7 @@ const client = new OpenAI({
 /* ======================
    AI SUGGEST ROUTE
 ====================== */
-app.post("/api/suggest", async (req, res) => {
+router.post("/suggest", async (req, res) => {
   console.log("REQ BODY RECEIVED:", req.body);
 
   try {
@@ -55,7 +36,7 @@ app.post("/api/suggest", async (req, res) => {
     }
 
     const completion = await client.chat.completions.create({
-      model: "gpt-3.5-turbo",
+      model: "gpt-4o-mini", // ✅ safer than gpt-3.5
       messages: [{ role: "user", content: prompt }],
     });
 
@@ -77,7 +58,7 @@ app.post("/api/suggest", async (req, res) => {
 /* ======================
    COVER LETTER ROUTE
 ====================== */
-app.post("/api/cover-letter", async (req, res) => {
+router.post("/cover-letter", async (req, res) => {
   try {
     const { companyName, jobTitle, yourName } = req.body;
 
@@ -109,14 +90,5 @@ Applicant: ${yourName}
   }
 });
 
-/* ======================
-   START SERVER (RAILWAY SAFE)
-====================== */
-const PORT = process.env.PORT;
-app.listen(PORT, "0.0.0.0", () => {
-  console.log("🚀 Server running on Railway on port", PORT);
-});
-
-app.get("/health", (req, res) => {
-  res.send("OK");
-});
+/* 🔴 THIS LINE MUST BE LAST */
+module.exports = router;
