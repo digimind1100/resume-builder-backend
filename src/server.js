@@ -43,14 +43,9 @@ router.post("/suggest", async (req, res) => {
     const text = completion.choices[0]?.message?.content || "";
 
    const items = text
-  .split("\n")
-  .map(line => line.replace(/^[-•\d.\s]+/, "").trim())
-  .filter(line =>
-    line &&
-    !line.toLowerCase().includes("certainly") &&
-    !line.toLowerCase().includes("here are") &&
-    !line.toLowerCase().includes("feel free")
-  );
+      .split("\n")
+      .map((line) => line.replace(/^\d+[\).\s-]*/, "").trim())
+      .filter((line) => line.length > 0);
 
 
     return res.json({ items });
