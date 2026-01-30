@@ -1,7 +1,22 @@
 const express = require("express");
 const OpenAI = require("openai");
 
+const reviewRoutes = require("./routes/reviewRoutes");
+const adminReviewRoutes = require("./routes/adminReviewRoutes");
+
+const app = express();
 const router = express.Router();
+
+/* ======================
+   MIDDLEWARE
+====================== */
+app.use(express.json());
+
+/* ======================
+   REVIEW ROUTES
+====================== */
+app.use("/api/reviews", reviewRoutes);
+app.use("/api/admin/reviews", adminReviewRoutes);
 
 /* ======================
    OPENAI CLIENT
@@ -42,27 +57,22 @@ router.post("/suggest", async (req, res) => {
 
     const text = completion.choices[0]?.message?.content || "";
 
-   const items = text
-  .split("\n")
-  .map(line =>
-    line
-      // remove bullets / numbering
-      .replace(/^[-•\d.\s]+/, "")
-      // remove markdown bold/italic (**text**, *text*, _text_)
-      .replace(/\*\*(.*?)\*\*/g, "$1")
-      .replace(/\*(.*?)\*/g, "$1")
-      .replace(/_(.*?)_/g, "$1")
-      // trim spaces
-      .trim()
-  )
-  .filter(line =>
-    line &&
-    !line.toLowerCase().includes("certainly") &&
-    !line.toLowerCase().includes("here are") &&
-    !line.toLowerCase().includes("feel free")
-  );
-
-
+    const items = text
+      .split("\n")
+      .map(line =>
+        line
+          .replace(/^[-•\d.\s]+/, "")
+          .replace(/\*\*(.*?)\*\*/g, "$1")
+          .replace(/\*(.*?)\*/g, "$1")
+          .replace(/_(.*?)_/g, "$1")
+          .trim()
+      )
+      .filter(line =>
+        line &&
+        !line.toLowerCase().includes("certainly") &&
+        !line.toLowerCase().includes("here are") &&
+        !line.toLowerCase().includes("feel free")
+      );
 
     return res.json({ items });
 
@@ -113,6 +123,11 @@ Applicant: ${yourName}
 });
 
 /* ======================
-   EXPORT ROUTER
+   MOUNT AI ROUTER
 ====================== */
-module.exports = router;
+app.use("/api", router);
+
+/* ======================
+   EXPORT APP
+====================== */
+module.exports = app;
