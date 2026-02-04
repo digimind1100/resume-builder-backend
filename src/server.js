@@ -1,10 +1,10 @@
 const express = require("express");
 const OpenAI = require("openai");
 
-const router = express.Router();
-
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviewRoutes");
+
+const router = express.Router();
 
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin/reviews", adminReviewRoutes);
