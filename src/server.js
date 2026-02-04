@@ -29,7 +29,8 @@ const client = new OpenAI({
 /* ======================
    AI SUGGEST ROUTE
 ====================== */
-app.post("/api/suggest", async (req, res) => {
+app.post("/suggest", async (req, res) => {
+
   try {
     const { jobTitle, type } = req.body;
 
@@ -71,7 +72,7 @@ app.post("/api/suggest", async (req, res) => {
 /* ======================
    COVER LETTER
 ====================== */
-app.post("/api/cover-letter", async (req, res) => {
+app.post("/cover-letter", async (req, res) => {
   try {
     const { companyName, jobTitle, yourName } = req.body;
 
