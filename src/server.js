@@ -1,11 +1,21 @@
 const express = require("express");
+const cors = require("cors");
 const OpenAI = require("openai");
 
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviewRoutes");
 
-const router = express.Router();
+const app = express(); // ✅ FIX 1: define app
 
+/* ======================
+   MIDDLEWARE
+====================== */
+app.use(cors());
+app.use(express.json());
+
+/* ======================
+   REVIEW ROUTES
+====================== */
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin/reviews", adminReviewRoutes);
 
@@ -19,7 +29,7 @@ const client = new OpenAI({
 /* ======================
    AI SUGGEST ROUTE
 ====================== */
-router.post("/suggest", async (req, res) => {
+app.post("/api/suggest", async (req, res) => {
   console.log("REQ BODY:", req.body);
 
   try {
@@ -48,27 +58,22 @@ router.post("/suggest", async (req, res) => {
 
     const text = completion.choices[0]?.message?.content || "";
 
-   const items = text
-  .split("\n")
-  .map(line =>
-    line
-      // remove bullets / numbering
-      .replace(/^[-•\d.\s]+/, "")
-      // remove markdown bold/italic (**text**, *text*, _text_)
-      .replace(/\*\*(.*?)\*\*/g, "$1")
-      .replace(/\*(.*?)\*/g, "$1")
-      .replace(/_(.*?)_/g, "$1")
-      // trim spaces
-      .trim()
-  )
-  .filter(line =>
-    line &&
-    !line.toLowerCase().includes("certainly") &&
-    !line.toLowerCase().includes("here are") &&
-    !line.toLowerCase().includes("feel free")
-  );
-
-
+    const items = text
+      .split("\n")
+      .map(line =>
+        line
+          .replace(/^[-•\d.\s]+/, "")
+          .replace(/\*\*(.*?)\*\*/g, "$1")
+          .replace(/\*(.*?)\*/g, "$1")
+          .replace(/_(.*?)_/g, "$1")
+          .trim()
+      )
+      .filter(line =>
+        line &&
+        !line.toLowerCase().includes("certainly") &&
+        !line.toLowerCase().includes("here are") &&
+        !line.toLowerCase().includes("feel free")
+      );
 
     return res.json({ items });
 
@@ -84,7 +89,7 @@ router.post("/suggest", async (req, res) => {
 /* ======================
    COVER LETTER ROUTE
 ====================== */
-router.post("/cover-letter", async (req, res) => {
+app.post("/api/cover-letter", async (req, res) => {
   try {
     const { companyName, jobTitle, yourName } = req.body;
 
@@ -117,9 +122,18 @@ Applicant: ${yourName}
     });
   }
 });
-// health: backend stable
 
 /* ======================
-   EXPORT ROUTER
+   HEALTH CHECK
 ====================== */
-module.exports = router;
+app.get("/", (req, res) => {
+  res.send("✅ Resume Builder Backend Running");
+});
+
+/* ======================
+   START SERVER
+====================== */
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
