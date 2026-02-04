@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nodemon src/index.cjs",
  "start": "node src/index.cjs",
- "test": "echo \"No tests\""
+ 
 
   },
   "dependencies": {
