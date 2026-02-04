@@ -5,7 +5,7 @@ const OpenAI = require("openai");
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviewRoutes");
 
-const app = express(); // ✅ FIX 1: define app
+const app = express();
 
 /* ======================
    MIDDLEWARE
@@ -30,26 +30,17 @@ const client = new OpenAI({
    AI SUGGEST ROUTE
 ====================== */
 app.post("/api/suggest", async (req, res) => {
-  console.log("REQ BODY:", req.body);
-
   try {
     const { jobTitle, type } = req.body;
 
     if (!jobTitle || !type) {
-      return res.status(400).json({
-        error: "jobTitle and type are required",
-      });
+      return res.status(400).json({ error: "jobTitle and type required" });
     }
 
-    let prompt = "";
-
-    if (type === "work") {
-      prompt = `List 10 professional work experience bullet points for a ${jobTitle}.`;
-    } else if (type === "skills") {
-      prompt = `List 10 professional skills for a ${jobTitle}.`;
-    } else {
-      return res.status(400).json({ error: "Invalid type" });
-    }
+    const prompt =
+      type === "work"
+        ? `List 10 professional work experience bullet points for a ${jobTitle}.`
+        : `List 10 professional skills for a ${jobTitle}.`;
 
     const completion = await client.chat.completions.create({
       model: "gpt-4o-mini",
@@ -68,38 +59,24 @@ app.post("/api/suggest", async (req, res) => {
           .replace(/_(.*?)_/g, "$1")
           .trim()
       )
-      .filter(line =>
-        line &&
-        !line.toLowerCase().includes("certainly") &&
-        !line.toLowerCase().includes("here are") &&
-        !line.toLowerCase().includes("feel free")
-      );
+      .filter(Boolean);
 
-    return res.json({ items });
+    res.json({ items });
 
-  } catch (error) {
-    console.error("❌ AI Suggest Error:", error);
-    return res.status(500).json({
-      error: "Failed to fetch suggestions",
-      details: error.message,
-    });
+  } catch (err) {
+    res.status(500).json({ error: "AI error" });
   }
 });
 
 /* ======================
-   COVER LETTER ROUTE
+   COVER LETTER
 ====================== */
 app.post("/api/cover-letter", async (req, res) => {
   try {
     const { companyName, jobTitle, yourName } = req.body;
 
-    if (!companyName || !jobTitle || !yourName) {
-      return res.status(400).json({ error: "Missing required fields" });
-    }
-
     const prompt = `
 Write a professional cover letter for:
-
 Company: ${companyName}
 Job Title: ${jobTitle}
 Applicant: ${yourName}
@@ -111,29 +88,13 @@ Applicant: ${yourName}
       max_tokens: 1000,
     });
 
-    return res.json({
+    res.json({
       coverLetter: completion.choices[0]?.message?.content || "",
     });
 
-  } catch (error) {
-    console.error("❌ Cover Letter Error:", error);
-    return res.status(500).json({
-      error: "Failed to generate cover letter",
-    });
+  } catch (err) {
+    res.status(500).json({ error: "Cover letter error" });
   }
 });
 
-/* ======================
-   HEALTH CHECK
-====================== */
-app.get("/", (req, res) => {
-  res.send("✅ Resume Builder Backend Running");
-});
-
-/* ======================
-   START SERVER
-====================== */
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-});
+module.exports = app; // ✅ VERY IMPORTANT
