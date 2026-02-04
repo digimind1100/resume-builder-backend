@@ -3,6 +3,12 @@ const OpenAI = require("openai");
 
 const router = express.Router();
 
+const reviewRoutes = require("./routes/reviewRoutes");
+const adminReviewRoutes = require("./routes/adminReviewRoutes");
+
+app.use("/api/reviews", reviewRoutes);
+app.use("/api/admin/reviews", adminReviewRoutes);
+
 /* ======================
    OPENAI CLIENT
 ====================== */
