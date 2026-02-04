@@ -5,9 +5,8 @@
   "main": "src/index.cjs",
   "scripts": {
     "dev": "nodemon src/index.cjs",
- "start": "node src/index.cjs",
+ "start": "node src/index.cjs"
  
-
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
