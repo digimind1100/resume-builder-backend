@@ -149,16 +149,6 @@ router.get("/me", async (req, res) => {
     res.status(401).json({ success: false });
   }
 
-
-  router.get("/jwt-test", requireAuth, (req, res) => {
-  res.json({
-    success: true,
-    userId: req.userId,
-  });
-});
-
-
-
 });
 
 
