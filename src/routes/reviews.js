@@ -1,35 +1,114 @@
+
 const express = require("express");
-const Review = require("../models/Review");
+const cors = require("cors");
+const OpenAI = require("openai");
 
-const router = express.Router();
+const reviewRoutes = require("./routes/reviewRoutes");
+const adminReviewRoutes = require("./routes/adminReviewRoutes");
 
-// POST /api/reviews
-router.post("/reviews", async (req, res) => {
+const app = express();
+
+/* ======================
+   MIDDLEWARE
+====================== */
+app.use(
+  cors({
+    origin: [
+      "https://www.resumebuilder.pk",
+      "http://localhost:5173",
+      "http://localhost:3000",
+    ],
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+app.use(express.json());
+
+/* ======================
+   REVIEW ROUTES
+====================== */
+app.use("/api/reviews", reviewRoutes);
+app.use("/api/admin/reviews", adminReviewRoutes);
+
+
+/* ======================
+   OPENAI CLIENT
+====================== */
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+/* ======================
+   AI SUGGEST ROUTE
+====================== */
+app.post("/suggest", async (req, res) => {
+
   try {
-    const { name, rating, review } = req.body;
+    const { jobTitle, type } = req.body;
 
-    if (!name || !rating) {
-      return res.status(400).json({ message: "Missing fields" });
+    if (!jobTitle || !type) {
+      return res.status(400).json({ error: "jobTitle and type required" });
     }
 
-    const existing = await Review.findOne({ userId: req.user?.id });
-    if (existing) {
-      return res.status(400).json({ message: "Review already submitted" });
-    }
+    const prompt =
+      type === "work"
+        ? `List 10 professional work experience bullet points for a ${jobTitle}.`
+        : `List 10 professional skills for a ${jobTitle}.`;
 
-    await Review.create({
-      userId: req.user?.id,
-      name,
-      rating,
-      review,
-      status: "pending",
+    const completion = await client.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
     });
 
-    res.json({ success: true });
+    const text = completion.choices[0]?.message?.content || "";
+
+    const items = text
+      .split("\n")
+      .map(line =>
+        line
+          .replace(/^[-•\d.\s]+/, "")
+          .replace(/\*\*(.*?)\*\*/g, "$1")
+          .replace(/\*(.*?)\*/g, "$1")
+          .replace(/_(.*?)_/g, "$1")
+          .trim()
+      )
+      .filter(Boolean);
+
+    res.json({ items });
+
   } catch (err) {
-    console.error("Review API error:", err);
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ error: "AI error" });
   }
 });
 
-module.exports = router;
+/* ======================
+   COVER LETTER
+====================== */
+app.post("/cover-letter", async (req, res) => {
+  try {
+    const { companyName, jobTitle, yourName } = req.body;
+
+    const prompt = `
+Write a professional cover letter for:
+Company: ${companyName}
+Job Title: ${jobTitle}
+Applicant: ${yourName}
+`;
+
+    const completion = await client.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: 1000,
+    });
+
+    res.json({
+      coverLetter: completion.choices[0]?.message?.content || "",
+    });
+
+  } catch (err) {
+    res.status(500).json({ error: "Cover letter error" });
+  }
+});
+
+module.exports = app; // ✅ VERY IMPORTANT
