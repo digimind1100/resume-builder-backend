@@ -1,14 +1,11 @@
 const express = require("express");
 const OpenAI = require("openai");
+const reviewRoutes = require("./routes/reviews");
+
 
 const router = express.Router();
 
-const reviewRoutes = require("./routes/reviewRoutes");
-const adminReviewRoutes = require("./routes/adminReviewRoutes");
-
-app.use("/api/reviews", reviewRoutes);
-app.use("/api/admin/reviews", adminReviewRoutes);
-
+app.use("/api", reviewRoutes);
 /* ======================
    OPENAI CLIENT
 ====================== */
@@ -117,7 +114,6 @@ Applicant: ${yourName}
     });
   }
 });
-// health: backend stable
 
 /* ======================
    EXPORT ROUTER
