@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const OpenAI = require("openai");
 
+<<<<<<< HEAD
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviewRoutes");
 
@@ -18,6 +19,14 @@ app.use(express.json());
 ====================== */
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin/reviews", adminReviewRoutes);
+=======
+const router = express.Router(); // ✅ router first
+
+const reviewRoutes = require("./routes/reviews");
+router.use("/api", reviewRoutes); // ✅ use router, not app
+
+
+>>>>>>> adbfc5736b7e34799e82ad0eb63b6ad38d36ee6a
 
 /* ======================
    OPENAI CLIENT
