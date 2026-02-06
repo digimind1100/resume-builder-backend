@@ -1,6 +1,7 @@
 const express = require("express");
 const OpenAI = require("openai");
-import reviewRoutes from "./routes/reviews.js";
+const reviewRoutes = require("./routes/reviews");
+
 
 const router = express.Router();
 
