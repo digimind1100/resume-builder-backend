@@ -1,11 +1,13 @@
 const express = require("express");
 const OpenAI = require("openai");
+
+const router = express.Router(); // ✅ router first
+
 const reviewRoutes = require("./routes/reviews");
+router.use("/api", reviewRoutes); // ✅ use router, not app
 
 
-const router = express.Router();
 
-app.use("/api", reviewRoutes);
 /* ======================
    OPENAI CLIENT
 ====================== */
