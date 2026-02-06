@@ -1,4 +1,5 @@
 import express from "express";
+const Review = require("../models/Review");
 const router = express.Router();
 
 router.post("/reviews", async (req, res) => {
