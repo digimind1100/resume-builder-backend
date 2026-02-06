@@ -1,8 +1,10 @@
 const express = require("express");
 const OpenAI = require("openai");
+import reviewRoutes from "./routes/reviews.js";
 
 const router = express.Router();
 
+app.use("/api", reviewRoutes);
 /* ======================
    OPENAI CLIENT
 ====================== */
