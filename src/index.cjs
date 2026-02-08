@@ -47,6 +47,10 @@ app.use(express.urlencoded({ extended: true }));
    =============================== */
 connectDB();
 
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true });
+});
+
 
 /* ===============================
    🚏 OTHER ROUTES
