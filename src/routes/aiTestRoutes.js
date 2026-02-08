@@ -22,6 +22,20 @@ router.get("/test", async (req, res) => {
     console.error(err);
     res.status(500).json({ success: false, error: err.message });
   }
+/* ===============================
+   ❤️ HEALTH CHECK
+   =============================== */
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true });
+});
+
+/* ===============================
+   🤖 AI ROUTES (NOW IN RIGHT PLACE)
+   =============================== */
+const aiRoutes = require("./server");
+app.use("/api", aiRoutes);
+
+  
 });
 
 export default router;

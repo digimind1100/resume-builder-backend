@@ -47,18 +47,6 @@ app.use(express.urlencoded({ extended: true }));
    =============================== */
 connectDB();
 
-/* ===============================
-   ❤️ HEALTH CHECK
-   =============================== */
-app.get("/api/health", (req, res) => {
-  res.json({ ok: true });
-});
-
-/* ===============================
-   🤖 AI ROUTES (NOW IN RIGHT PLACE)
-   =============================== */
-const aiRoutes = require("./server");
-app.use("/api", aiRoutes);
 
 /* ===============================
    🚏 OTHER ROUTES
