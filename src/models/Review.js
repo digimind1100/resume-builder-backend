@@ -1,35 +1,40 @@
-const express = require("express");
-const Review = require("../models/Review");
+const mongoose = require("mongoose");
 
-const router = express.Router();
+const reviewSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: true,
+    trim: true
+  },
 
-// POST /api/reviews
-router.post("/reviews", async (req, res) => {
-  try {
-    const { name, rating, review } = req.body;
+  rating: {
+    type: Number,
+    required: true,
+    min: 1,
+    max: 5
+  },
 
-    if (!name || !rating) {
-      return res.status(400).json({ message: "Missing fields" });
-    }
+  comment: {
+    type: String,
+    required: true,
+    trim: true
+  },
 
-    const existing = await Review.findOne({ userId: req.user?.id });
-    if (existing) {
-      return res.status(400).json({ message: "Review already submitted" });
-    }
+  templateId: {
+    type: String,
+    required: true
+  },
 
-    await Review.create({
-      userId: req.user?.id,
-      name,
-      rating,
-      review,
-      status: "pending",
-    });
+  status: {
+    type: String,
+    enum: ["pending", "approved", "rejected"],
+    default: "pending"
+  },
 
-    res.json({ success: true });
-  } catch (err) {
-    console.error("Review API error:", err);
-    res.status(500).json({ message: "Server error" });
+  createdAt: {
+    type: Date,
+    default: Date.now
   }
 });
 
-module.exports = router;
+module.exports = mongoose.model("Review", reviewSchema);
