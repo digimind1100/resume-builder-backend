@@ -2,8 +2,9 @@ const express = require("express");
 const cors = require("cors");
 const OpenAI = require("openai");
 
-const reviewRoutes = require("./routes/review");
-const adminReviewRoutes = require("./routes/adminReview");
+const reviewRoutes = require("./routes/reviewRoutes");
+const adminReviewRoutes = require("./routes/adminReviews");
+
 
 const app = express();
 
