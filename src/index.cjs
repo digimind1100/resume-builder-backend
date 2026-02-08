@@ -51,6 +51,12 @@ app.get("/api/health", (req, res) => {
   res.json({ ok: true });
 });
 
+/* ===============================
+   🔗 REVIEW & AI ROUTES
+   =============================== */
+const reviewApp = require("./server");
+app.use("/api", reviewApp);
+
 
 /* ===============================
    🚏 OTHER ROUTES
