@@ -1,5 +1,4 @@
 const express = require("express");
-const cors = require("cors");
 const OpenAI = require("openai");
 
 const reviewRoutes = require("./routes/reviewRoutes");
@@ -7,10 +6,14 @@ const adminReviewRoutes = require("./routes/adminReviews");
 
 const router = express.Router();
 
-
+/* ======================
+   OPENAI CLIENT
+====================== */
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 console.log("🔥 server.js loaded – API routes mounted");
-
 
 /* ======================
    REVIEW ROUTES
@@ -18,12 +21,10 @@ console.log("🔥 server.js loaded – API routes mounted");
 router.use("/reviews", reviewRoutes);
 router.use("/admin/reviews", adminReviewRoutes);
 
-
 /* ======================
    AI SUGGEST ROUTE
 ====================== */
-app.post("/suggest", async (req, res) => {
-
+router.post("/suggest", async (req, res) => {
   try {
     const { jobTitle, type } = req.body;
 
@@ -56,16 +57,16 @@ app.post("/suggest", async (req, res) => {
       .filter(Boolean);
 
     res.json({ items });
-
   } catch (err) {
+    console.error("❌ AI error:", err.message);
     res.status(500).json({ error: "AI error" });
   }
 });
 
 /* ======================
-   COVER LETTER
+   COVER LETTER ROUTE
 ====================== */
-app.post("/cover-letter", async (req, res) => {
+router.post("/cover-letter", async (req, res) => {
   try {
     const { companyName, jobTitle, yourName } = req.body;
 
@@ -85,16 +86,11 @@ Applicant: ${yourName}
     res.json({
       coverLetter: completion.choices[0]?.message?.content || "",
     });
-
   } catch (err) {
+    console.error("❌ Cover letter error:", err.message);
     res.status(500).json({ error: "Cover letter error" });
   }
-
-
-  app.get("/api/__health", (req, res) => {
-  res.json({ ok: true });
 });
 
-});
 
-module.exports = app; // This is very important to keep this end //
+module.exports = router;
