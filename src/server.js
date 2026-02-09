@@ -5,7 +5,7 @@ const OpenAI = require("openai");
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviews");
 
-const app = express();
+const router = express.Router();
 
 /* ======================
    MIDDLEWARE
