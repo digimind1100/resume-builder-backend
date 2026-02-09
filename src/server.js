@@ -27,8 +27,8 @@ app.use(express.json());
 /* ======================
    REVIEW ROUTES
 ====================== */
-app.use("/api/reviews", reviewRoutes);
-app.use("/api/admin/reviews", adminReviewRoutes);
+app.use("/reviews", reviewRoutes);
+app.use("/admin/reviews", adminReviewRoutes);
 
 
 /* ======================
