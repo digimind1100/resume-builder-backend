@@ -2,30 +2,50 @@ const express = require("express");
 const router = express.Router();
 const Review = require("../models/Review");
 
-/* USER — Submit Review */
+/* =========================
+   USER — Submit Review
+========================= */
 router.post("/", async (req, res) => {
   try {
-    const { name, rating, comment } = req.body;
+    const { name, rating, comment, templateId } = req.body;
 
-    if (!rating || !comment) {
-      return res.status(400).json({ message: "Rating and comment required" });
+    // rating is required, comment can be optional
+    if (!rating) {
+      return res.status(400).json({ message: "Rating required" });
     }
 
-    const review = new Review({ name, rating, comment });
+    const review = new Review({
+      name: name || "Anonymous",
+      rating,
+      comment: comment || "",
+      templateId: templateId || "general",
+      status: "pending" // 🔴 IMPORTANT
+    });
+
     await review.save();
 
-    res.status(201).json({ message: "Review submitted for approval" });
-  } catch (err) {
-  console.error("❌ Review save error:", err.message);
-  res.status(500).json({ message: err.message });
-}
+    res.status(201).json({
+      message: "Review submitted for approval"
+    });
 
+  } catch (err) {
+    console.error("❌ Review save error:", err.message);
+    res.status(500).json({ message: "Failed to submit review" });
+  }
 });
 
-/* PUBLIC — Approved Reviews */
+/* =========================
+   PUBLIC — Approved Reviews
+========================= */
 router.get("/", async (req, res) => {
-  const reviews = await Review.find({ status: "approved" }).sort({ createdAt: -1 });
-  res.json(reviews);
+  try {
+    const reviews = await Review.find({ status: "approved" })
+      .sort({ createdAt: -1 });
+
+    res.json(reviews);
+  } catch (err) {
+    res.status(500).json({ message: "Failed to fetch reviews" });
+  }
 });
 
 module.exports = router;
