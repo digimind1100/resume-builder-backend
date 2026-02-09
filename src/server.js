@@ -30,8 +30,8 @@ console.log("🔥 server.js loaded – API routes mounted");
 /* ======================
    REVIEW ROUTES
 ====================== */
-app.use("/api/reviews", reviewRoutes);
-app.use("/api/admin/reviews", adminReviewRoutes);
+router.use("/reviews", reviewRoutes);
+router.use("/admin/reviews", adminReviewRoutes);
 
 /* ======================
    OPENAI CLIENT
@@ -118,9 +118,4 @@ Applicant: ${yourName}
 
 });
 
-const PORT = process.env.PORT || 8080;
-
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-});
-
+module.exports = app; // This is very important to keep this end //

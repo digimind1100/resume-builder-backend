@@ -54,8 +54,9 @@ app.get("/api/health", (req, res) => {
 /* ===============================
    🔗 REVIEW & AI ROUTES
    =============================== */
-const reviewApp = require("./server");
-app.use("/api", reviewApp);
+const reviewRoutes = require("./server");
+app.use("/api", reviewRoutes);
+
 
 
 /* ===============================
