@@ -22,7 +22,7 @@ const reviewSchema = new mongoose.Schema({
 
   templateId: {
     type: String,
-    required: true
+    default: "general"
   },
 
   status: {

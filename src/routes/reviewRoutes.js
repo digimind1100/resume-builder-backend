@@ -16,8 +16,10 @@ router.post("/", async (req, res) => {
 
     res.status(201).json({ message: "Review submitted for approval" });
   } catch (err) {
-    res.status(500).json({ message: "Server error" });
-  }
+  console.error("❌ Review save error:", err.message);
+  res.status(500).json({ message: err.message });
+}
+
 });
 
 /* PUBLIC — Approved Reviews */
