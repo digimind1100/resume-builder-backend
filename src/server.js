@@ -7,22 +7,7 @@ const adminReviewRoutes = require("./routes/adminReviews");
 
 const router = express.Router();
 
-/* ======================
-   MIDDLEWARE
-====================== */
-app.use(
-  cors({
-    origin: [
-      "https://www.resumebuilder.pk",
-      "http://localhost:5173",
-      "http://localhost:3000",
-    ],
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  })
-);
-app.use(express.json());
+
 
 console.log("🔥 server.js loaded – API routes mounted");
 
@@ -33,12 +18,6 @@ console.log("🔥 server.js loaded – API routes mounted");
 router.use("/reviews", reviewRoutes);
 router.use("/admin/reviews", adminReviewRoutes);
 
-/* ======================
-   OPENAI CLIENT
-====================== */
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 /* ======================
    AI SUGGEST ROUTE
