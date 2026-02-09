@@ -24,6 +24,9 @@ app.use(
 );
 app.use(express.json());
 
+console.log("🔥 server.js loaded – API routes mounted");
+
+
 /* ======================
    REVIEW ROUTES
 ====================== */
@@ -107,6 +110,12 @@ Applicant: ${yourName}
   } catch (err) {
     res.status(500).json({ error: "Cover letter error" });
   }
+
+
+  app.get("/api/__health", (req, res) => {
+  res.json({ ok: true });
+});
+
 });
 
 module.exports = app; // This is very important to keep this end //
