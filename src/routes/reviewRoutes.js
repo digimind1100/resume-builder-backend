@@ -7,18 +7,22 @@ const Review = require("../models/Review");
 ========================= */
 router.post("/", async (req, res) => {
   try {
-    const { name, rating, comment, templateId } = req.body;
-
+    const {userId, name, rating, comment, templateId } = req.body;
+if (!userId) {
+      return res.status(400).json({ message: "userId required" });
+    }
     // rating is required, comment can be optional
     if (!rating) {
       return res.status(400).json({ message: "Rating required" });
     }
 
     const review = new Review({
-   userId: user._id || user.id, // 🔥 THIS FIXES DUPLICATE KEY ERROR
-  name: data.name,
-  rating: data.rating,
-  comment: data.review,
+  userId,
+  name: name || "Anonymous",
+  rating,
+  comment: comment || "",
+  templateId: templateId || "general",
+  status: "pending",
 });
 
 
