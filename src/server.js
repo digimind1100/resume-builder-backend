@@ -92,5 +92,4 @@ Applicant: ${yourName}
   }
 });
 
-
 module.exports = router;
