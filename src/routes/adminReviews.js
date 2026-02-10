@@ -24,30 +24,26 @@ router.get("/", async (req, res) => {
 router.patch("/:id", async (req, res) => {
   try {
     const { status } = req.body;
-    const { id } = req.params;
 
     if (!["approved", "rejected"].includes(status)) {
       return res.status(400).json({ message: "Invalid status" });
     }
 
-    const updated = await Review.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true }
+    const result = await Review.updateOne(
+      { _id: req.params.id },   // 🔥 explicit match
+      { $set: { status } }     // 🔥 force update
     );
 
-    if (!updated) {
+    if (result.matchedCount === 0) {
       return res.status(404).json({ message: "Review not found" });
     }
 
-    res.json({
-      success: true,
-      review: updated,
-    });
+    res.json({ success: true });
   } catch (err) {
     console.error("❌ Admin update error:", err.message);
     res.status(500).json({ message: "Failed to update review" });
   }
 });
+
 
 module.exports = router;
