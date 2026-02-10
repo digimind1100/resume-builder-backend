@@ -13,7 +13,7 @@ router.get("/", async (req, res) => {
     const reviews = await Review.find(filter).sort({ createdAt: -1 });
     res.json(reviews);
   } catch (err) {
-    console.error("❌ Admin fetch error:", err);
+    console.error("❌ Admin fetch error:", err.message);
     res.status(500).json({ message: "Failed to fetch reviews" });
   }
 });
@@ -23,27 +23,30 @@ router.get("/", async (req, res) => {
 ========================= */
 router.patch("/:id", async (req, res) => {
   try {
-    const { id } = req.params;
     const { status } = req.body;
+    const { id } = req.params;
 
-    console.log("🔥 ADMIN UPDATE HIT", id, status);
+    if (!["approved", "rejected"].includes(status)) {
+      return res.status(400).json({ message: "Invalid status" });
+    }
 
-    const updatedReview = await Review.findOneAndUpdate(
-      { _id: id },                 // 🔥 FORCE MATCH
-      { $set: { status } },        // 🔥 FORCE UPDATE
+    const updated = await Review.findByIdAndUpdate(
+      id,
+      { status },
       { new: true }
     );
 
-    console.log("🔥 UPDATED REVIEW:", updatedReview);
-
-    if (!updatedReview) {
+    if (!updated) {
       return res.status(404).json({ message: "Review not found" });
     }
 
-    res.json({ success: true, review: updatedReview });
+    res.json({
+      success: true,
+      review: updated,
+    });
   } catch (err) {
-    console.error("❌ Admin update error:", err);
-    res.status(500).json({ message: "Update failed" });
+    console.error("❌ Admin update error:", err.message);
+    res.status(500).json({ message: "Failed to update review" });
   }
 });
 
