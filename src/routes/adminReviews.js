@@ -19,19 +19,13 @@ router.get("/", async (req, res) => {
 });
 
 /* =========================
-   ADMIN — APPROVE / REJECT
+   ADMIN — APPROVE (FORCED)
 ========================= */
-router.patch("/:id", async (req, res) => {
+router.post("/:id/approve", async (req, res) => {
   try {
-    const { status } = req.body;
-
-    if (!["approved", "rejected"].includes(status)) {
-      return res.status(400).json({ message: "Invalid status" });
-    }
-
     const result = await Review.updateOne(
-      { _id: req.params.id },   // 🔥 explicit match
-      { $set: { status } }     // 🔥 force update
+      { _id: req.params.id },
+      { $set: { status: "approved" } }
     );
 
     if (result.matchedCount === 0) {
@@ -40,10 +34,11 @@ router.patch("/:id", async (req, res) => {
 
     res.json({ success: true });
   } catch (err) {
-    console.error("❌ Admin update error:", err.message);
-    res.status(500).json({ message: "Failed to update review" });
+    console.error("❌ Admin approve error:", err.message);
+    res.status(500).json({ message: "Approve failed" });
   }
 });
+
 
 
 module.exports = router;
