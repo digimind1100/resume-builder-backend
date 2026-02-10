@@ -15,12 +15,14 @@ router.post("/", async (req, res) => {
     }
 
     const review = new Review({
-      name: name || "Anonymous",
-      rating,
-      comment: comment || "",
-      templateId: templateId || "general",
-      status: "pending" // 🔴 IMPORTANT
-    });
+  userId: req.body.userId, // 🔥 IMPORTANT
+  name: name || "Anonymous",
+  rating,
+  comment: comment || "",
+  templateId: templateId || "general",
+  status: "pending",
+});
+
 
     await review.save();
 
