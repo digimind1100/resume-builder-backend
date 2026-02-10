@@ -13,6 +13,11 @@ const reviewSchema = new mongoose.Schema({
     min: 1,
     max: 5
   },
+  userId: {
+  type: String,
+  required: true,
+  unique: true
+},
 
   comment: {
     type: String,

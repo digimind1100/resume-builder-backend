@@ -15,12 +15,10 @@ router.post("/", async (req, res) => {
     }
 
     const review = new Review({
-  userId: req.body.userId, // 🔥 IMPORTANT
-  name: name || "Anonymous",
-  rating,
-  comment: comment || "",
-  templateId: templateId || "general",
-  status: "pending",
+   userId: user._id || user.id, // 🔥 THIS FIXES DUPLICATE KEY ERROR
+  name: data.name,
+  rating: data.rating,
+  comment: data.review,
 });
 
 
