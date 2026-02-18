@@ -1,10 +1,18 @@
 const express = require("express");
 const OpenAI = require("openai");
+const nodemailer = require("nodemailer");
+const cors = require("cors");
 
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviews");
 
 const router = express.Router();
+
+/* ======================
+   CORS MIDDLEWARE
+====================== */
+router.use(cors());
+router.use(express.json());
 
 /* ======================
    OPENAI CLIENT
@@ -89,6 +97,44 @@ Applicant: ${yourName}
   } catch (err) {
     console.error("❌ Cover letter error:", err.message);
     res.status(500).json({ error: "Cover letter error" });
+  }
+});
+
+/* ======================
+   CONTACT ROUTE
+====================== */
+router.post("/api/contact", async (req, res) => {
+  const { name, email, subject, message } = req.body;
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT,
+      secure: false,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+
+    await transporter.sendMail({
+      from: `"Resume Builder" <${process.env.SMTP_USER}>`,
+      to: process.env.SMTP_USER,
+      replyTo: email,
+      subject: `New Contact: ${subject}`,
+      html: `
+        <h3>New Contact Message</h3>
+        <p><strong>Name:</strong> ${name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Subject:</strong> ${subject}</p>
+        <p>${message}</p>
+      `,
+    });
+
+    res.status(200).json({ message: "Email sent successfully" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to send email" });
   }
 });
 
