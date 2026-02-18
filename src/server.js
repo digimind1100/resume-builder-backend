@@ -136,6 +136,10 @@ router.post("/api/contact", async (req, res) => {
     console.error(error);
     res.status(500).json({ error: "Failed to send email" });
   }
+
+  console.log("SMTP_HOST:", process.env.SMTP_HOST);
+console.log("SMTP_USER:", process.env.SMTP_USER);
+
 });
 
 module.exports = router;
