@@ -21,16 +21,12 @@ console.log("SMTP_PASS exists:", !!process.env.SMTP_PASS);
     },
   });
 
-  await transporter.sendMail({
-    from: `"Resume Builder Support" <support@resumebuilder.pk>`,
-    to: toEmail,
-    subject: "My Resume (PDF)",
-    text: "Please find my resume attached.",
-    attachments: [
-      {
-        filename: `${resumeId}.pdf`,
-        path: pdfPath,
-      },
-    ],
-  });
+ await transporter.sendMail({
+  from: `"Resume Builder Support" <support@resumebuilder.pk>`,
+  to: "support@resumebuilder.pk",
+  subject: "Brevo Test Email",
+  text: "Testing Brevo connection"
+});
+
+
 };
