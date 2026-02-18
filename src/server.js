@@ -106,6 +106,10 @@ Applicant: ${yourName}
 router.post("/api/contact", async (req, res) => {
   const { name, email, subject, message } = req.body;
 
+  // ✅ DEBUG LOGS (Put Here)
+  console.log("SMTP_HOST:", process.env.SMTP_HOST);
+  console.log("SMTP_USER:", process.env.SMTP_USER);
+
   try {
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
@@ -133,13 +137,10 @@ router.post("/api/contact", async (req, res) => {
 
     res.status(200).json({ message: "Email sent successfully" });
   } catch (error) {
-    console.error(error);
+    console.error("EMAIL ERROR:", error.message);
     res.status(500).json({ error: "Failed to send email" });
   }
-
-  console.log("SMTP_HOST:", process.env.SMTP_HOST);
-console.log("SMTP_USER:", process.env.SMTP_USER);
-
 });
+
 
 module.exports = router;
