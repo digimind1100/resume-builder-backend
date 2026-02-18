@@ -10,24 +10,18 @@ console.log("SMTP_USER:", process.env.SMTP_USER);
 console.log("SMTP_PASS exists:", !!process.env.SMTP_PASS);
 
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT),
-  secure: false,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-  connectionTimeout: 10000,
+await transporter.sendMail({
+  from: `"Resume Builder" <suhz1100@gmail.com>`,
+  to: "suhz1100@gmail.com",
+  replyTo: email,
+  subject: `New Contact: ${subject}`,
+  html: `
+    <h3>New Contact Message</h3>
+    <p><strong>Name:</strong> ${name}</p>
+    <p><strong>Email:</strong> ${email}</p>
+    <p><strong>Subject:</strong> ${subject}</p>
+    <p>${message}</p>
+  `,
 });
-
-
- await transporter.sendMail({
-  from: `"Resume Builder Support" <support@resumebuilder.pk>`,
-  to: "support@resumebuilder.pk",
-  subject: "Brevo Test Email",
-  text: "Testing Brevo connection"
-});
-
 
 };
