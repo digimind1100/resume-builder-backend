@@ -1,41 +1,42 @@
-import nodemailer from "nodemailer";
+import Brevo from "@getbrevo/brevo";
 import { generateResumePDF } from "./generateResumePDF.js";
+import fs from "fs";
 
 export const sendResumeEmail = async ({ resumeId, resumeUrl, toEmail }) => {
   try {
     const pdfPath = await generateResumePDF(resumeUrl, resumeId);
 
-    console.log("SMTP_HOST:", process.env.SMTP_HOST);
-    console.log("SMTP_PORT:", process.env.SMTP_PORT);
-    console.log("SMTP_USER:", process.env.SMTP_USER);
-    console.log("SMTP_PASS exists:", !!process.env.SMTP_PASS);
+    const apiInstance = new Brevo.TransactionalEmailsApi();
+    apiInstance.setApiKey(
+      Brevo.TransactionalEmailsApiApiKeys.apiKey,
+      process.env.BREVO_API_KEY
+    );
 
-    const transporter = nodemailer.createTransport({
-  host: "smtp-relay.brevo.com",
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-  requireTLS: true,
-  tls: {
-    rejectUnauthorized: false,
-  },
-});
+    const pdfBase64 = fs.readFileSync(pdfPath).toString("base64");
 
+    await apiInstance.sendTransacEmail({
+      sender: {
+        name: "Resume Builder",
+        email: "suhz1100@gmail.com",
+      },
+      to: [
+        {
+          email: toEmail,
+        },
+      ],
+      subject: "My Resume (PDF)",
+      htmlContent: "<p>Please find your resume attached.</p>",
+      attachment: [
+        {
+          name: `${resumeId}.pdf`,
+          content: pdfBase64,
+        },
+      ],
+    });
 
-    await transporter.sendMail({
-  from: `"Resume Builder" <suhz1100@gmail.com>`,
-  to: "suhz1100@gmail.com",
-  subject: "Brevo Connection Test",
-  text: "Testing Brevo SMTP connection",
-});
-
-
-    console.log("✅ Resume email sent successfully");
+    console.log("✅ Resume email sent via Brevo API");
   } catch (error) {
-    console.error("❌ Resume email error:", error.message);
+    console.error("❌ Resume email error:", error.response?.body || error.message);
     throw error;
   }
 };

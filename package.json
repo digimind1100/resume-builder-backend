@@ -5,10 +5,10 @@
   "main": "src/index.cjs",
   "scripts": {
     "dev": "nodemon src/index.cjs",
- "start": "node src/index.cjs"
- 
+    "start": "node src/index.cjs"
   },
   "dependencies": {
+    "@getbrevo/brevo": "^3.0.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
