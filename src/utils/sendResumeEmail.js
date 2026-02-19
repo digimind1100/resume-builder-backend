@@ -36,7 +36,7 @@ export const sendResumeEmail = async ({ resumeId, resumeUrl, toEmail }) => {
 
     console.log("✅ Resume email sent via Brevo API");
   } catch (error) {
-    console.error("❌ Resume email error:", error.response?.body || error.message);
+    console.error("Brevo Resume Email Error:", error.response?.body || error.message);
     throw error;
   }
 };
