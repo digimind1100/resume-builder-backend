@@ -11,27 +11,27 @@ export const sendResumeEmail = async ({ resumeId, resumeUrl, toEmail }) => {
     console.log("SMTP_PASS exists:", !!process.env.SMTP_PASS);
 
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT),
-      secure: false,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
+  host: "smtp-relay.brevo.com",
+  port: 587,
+  secure: false,
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+  },
+  requireTLS: true,
+  tls: {
+    rejectUnauthorized: false,
+  },
+});
+
 
     await transporter.sendMail({
-      from: `"Resume Builder" <suhz1100@gmail.com>`,
-      to: toEmail, // send to user
-      subject: "My Resume (PDF)",
-      text: "Please find my resume attached.",
-      attachments: [
-        {
-          filename: `${resumeId}.pdf`,
-          path: pdfPath,
-        },
-      ],
-    });
+  from: `"Resume Builder" <suhz1100@gmail.com>`,
+  to: "suhz1100@gmail.com",
+  subject: "Brevo Connection Test",
+  text: "Testing Brevo SMTP connection",
+});
+
 
     console.log("✅ Resume email sent successfully");
   } catch (error) {
