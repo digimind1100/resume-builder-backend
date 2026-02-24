@@ -77,26 +77,77 @@ router.post("/suggest", async (req, res) => {
 ====================== */
 router.post("/cover-letter", async (req, res) => {
   try {
-    const { companyName, jobTitle, yourName } = req.body;
+    const {
+      companyName,
+      jobTitle,
+      yourName,
+      selfIntro,
+      skillsInput,
+      experienceInput,
+      startGreeting,
+      endGreeting,
+    } = req.body;
+
+    if (!companyName || !jobTitle || !yourName) {
+      return res.status(400).json({
+        error: "Company name, job title and your name are required.",
+      });
+    }
 
     const prompt = `
-Write a professional cover letter for:
-Company: ${companyName}
+Write a professional, modern, and natural-sounding cover letter.
+
+Use the following details:
+
+Company Name: ${companyName}
 Job Title: ${jobTitle}
-Applicant: ${yourName}
+Applicant Name: ${yourName}
+
+Greeting: ${startGreeting || "Dear Hiring Manager,"}
+
+Self Introduction:
+${selfIntro || "Introduce the candidate professionally."}
+
+Skills:
+${skillsInput || "Use relevant professional skills."}
+
+Experience:
+${experienceInput || "Use relevant professional experience."}
+
+Closing:
+${endGreeting || "Sincerely,"}
+
+Requirements:
+- Make it formal but human.
+- Avoid generic AI tone.
+- Keep it concise but impactful.
+- 3–4 strong paragraphs.
+- Do NOT include placeholders.
+- Do NOT use markdown formatting.
 `;
 
     const completion = await client.chat.completions.create({
       model: "gpt-4o-mini",
-      messages: [{ role: "user", content: prompt }],
-      max_tokens: 1000,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are a professional HR expert who writes high-quality cover letters.",
+        },
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      temperature: 0.7,
+      max_tokens: 900,
     });
 
     res.json({
       coverLetter: completion.choices[0]?.message?.content || "",
     });
   } catch (err) {
-    console.error("❌ Cover letter error:", err.message);
+    console.error("❌ Cover letter error:", err);
     res.status(500).json({ error: "Cover letter error" });
   }
 });

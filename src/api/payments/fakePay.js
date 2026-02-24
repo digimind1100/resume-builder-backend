@@ -19,7 +19,7 @@ export const fakePay = async (req, res) => {
     await Payment.create({
       userId,
       templateId,
-      amount: 999,
+      amount: 599,
       method: "FAKE",
       status: "PAID",
     });
