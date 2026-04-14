@@ -9,6 +9,10 @@ const adminReviewRoutes = require("./routes/adminReviews");
 
 const router = express.Router();
 
+app.use(cors());
+const app = express();
+app.use(express.json());
+
 /* ======================
    CORS MIDDLEWARE
 ====================== */
@@ -29,6 +33,10 @@ console.log("🔥 server.js loaded – API routes mounted");
 ====================== */
 router.use("/reviews", reviewRoutes);
 router.use("/admin/reviews", adminReviewRoutes);
+
+
+const authRoutes = require("./routes/authRoutes");
+app.use("/api/auth", authRoutes);
 
 /* ======================
    AI SUGGEST ROUTE
@@ -70,6 +78,15 @@ router.post("/suggest", async (req, res) => {
     console.error("❌ AI error:", err.message);
     res.status(500).json({ error: "AI error" });
   }
+});
+
+
+app.get("/", (req, res) => {
+  res.send("Server running");
+});
+
+app.listen(process.env.PORT || 3001, () => {
+  console.log("Server running");
 });
 
 /* ======================
