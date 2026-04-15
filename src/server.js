@@ -8,20 +8,13 @@ const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviews");
 const authRoutes = require("./routes/authRoutes"); // ✅ ADD THIS
 
-const app = express(); // ✅ FIXED (was router before)
+const router = express.Router();
 
 /* ======================
    CORS MIDDLEWARE
 ====================== */
-app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "https://resumebuilder.pk"
-  ],
-  credentials: true
-}));
-
-app.use(express.json());
+router.use(cors());
+router.use(express.json());
 
 /* ======================
    OPENAI CLIENT
@@ -33,20 +26,20 @@ const client = new OpenAI({
 console.log("🔥 server.js loaded – API routes mounted");
 
 /* ======================
-   ROUTES
+   AUTH ROUTES (FIX)
 ====================== */
+router.use("/api/auth", authRoutes); // ✅ THIS WAS MISSING
 
-// ✅ AUTH ROUTES (FIXED)
-app.use("/api/auth", authRoutes);
-
-// existing routes
-app.use("/api/reviews", reviewRoutes);
-app.use("/api/admin/reviews", adminReviewRoutes);
+/* ======================
+   REVIEW ROUTES
+====================== */
+router.use("/reviews", reviewRoutes);
+router.use("/admin/reviews", adminReviewRoutes);
 
 /* ======================
    AI SUGGEST ROUTE
 ====================== */
-app.post("/api/suggest", async (req, res) => {
+router.post("/suggest", async (req, res) => {
   try {
     const { jobTitle, type } = req.body;
 
@@ -88,7 +81,7 @@ app.post("/api/suggest", async (req, res) => {
 /* ======================
    COVER LETTER ROUTE
 ====================== */
-app.post("/api/cover-letter", async (req, res) => {
+router.post("/cover-letter", async (req, res) => {
   try {
     const {
       companyName,
@@ -132,22 +125,38 @@ Applicant Name: ${yourName}
 /* ======================
    CONTACT ROUTE
 ====================== */
-app.post("/api/contact", async (req, res) => {
-  res.status(200).json({ message: "Email sent successfully" });
+router.post("/contact", async (req, res) => {
+  const { name, email, subject, message } = req.body;
+
+  try {
+    const apiInstance = new Brevo.TransactionalEmailsApi();
+
+    apiInstance.setApiKey(
+      Brevo.TransactionalEmailsApiApiKeys.apiKey,
+      process.env.BREVO_API_KEY
+    );
+
+    await apiInstance.sendTransacEmail({
+      sender: {
+        name: "Resume Builder",
+        email: "suhz1100@gmail.com",
+      },
+      to: [{ email: "suhz1100@gmail.com" }],
+      subject: `New Contact: ${subject}`,
+      htmlContent: `
+        <h3>New Contact Message</h3>
+        <p><strong>Name:</strong> ${name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Subject:</strong> ${subject}</p>
+        <p>${message}</p>
+      `,
+    });
+
+    res.status(200).json({ message: "Email sent successfully" });
+  } catch (error) {
+    console.error("Brevo API Error:", error.response?.body || error.message);
+    res.status(500).json({ error: "Failed to send email" });
+  }
 });
 
-/* ======================
-   ROOT TEST ROUTE
-====================== */
-app.get("/", (req, res) => {
-  res.send("✅ Backend running successfully");
-});
-
-/* ======================
-   SERVER START
-====================== */
-const PORT = process.env.PORT || 3001;
-
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-});
+module.exports = router;
