@@ -36,7 +36,7 @@ router.use("/admin/reviews", adminReviewRoutes);
 
 
 const authRoutes = require("./routes/authRoutes");
-app.use("/api/auth", authRoutes);
+
 
 /* ======================
    AI SUGGEST ROUTE
