@@ -7,11 +7,11 @@ const cors = require("cors");
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviews");
 
-const router = express.Router();
+
 
 app.use(cors());
 const app = express();
-app.use(express.json());
+
 
 /* ======================
    CORS MIDDLEWARE
@@ -81,13 +81,6 @@ router.post("/suggest", async (req, res) => {
 });
 
 
-app.get("/", (req, res) => {
-  res.send("Server running");
-});
-
-app.listen(process.env.PORT || 3001, () => {
-  console.log("Server running");
-});
 
 /* ======================
    COVER LETTER ROUTE
