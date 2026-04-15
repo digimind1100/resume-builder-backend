@@ -8,11 +8,6 @@ const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviews");
 
 
-
-app.use(cors());
-const app = express();
-
-
 /* ======================
    CORS MIDDLEWARE
 ====================== */
