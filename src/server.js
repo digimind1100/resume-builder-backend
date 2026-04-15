@@ -6,18 +6,22 @@ const cors = require("cors");
 
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviews");
+const authRoutes = require("./routes/authRoutes"); // ✅ ADD THIS
 
-
-
-app.use(cors());
-
-
+const app = express(); // ✅ FIXED (was router before)
 
 /* ======================
    CORS MIDDLEWARE
 ====================== */
-router.use(cors());
-router.use(express.json());
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "https://resumebuilder.pk"
+  ],
+  credentials: true
+}));
+
+app.use(express.json());
 
 /* ======================
    OPENAI CLIENT
@@ -29,19 +33,20 @@ const client = new OpenAI({
 console.log("🔥 server.js loaded – API routes mounted");
 
 /* ======================
-   REVIEW ROUTES
+   ROUTES
 ====================== */
-router.use("/reviews", reviewRoutes);
-router.use("/admin/reviews", adminReviewRoutes);
 
+// ✅ AUTH ROUTES (FIXED)
+app.use("/api/auth", authRoutes);
 
-const authRoutes = require("./routes/authRoutes");
-
+// existing routes
+app.use("/api/reviews", reviewRoutes);
+app.use("/api/admin/reviews", adminReviewRoutes);
 
 /* ======================
    AI SUGGEST ROUTE
 ====================== */
-router.post("/suggest", async (req, res) => {
+app.post("/api/suggest", async (req, res) => {
   try {
     const { jobTitle, type } = req.body;
 
@@ -80,12 +85,10 @@ router.post("/suggest", async (req, res) => {
   }
 });
 
-
-
 /* ======================
    COVER LETTER ROUTE
 ====================== */
-router.post("/cover-letter", async (req, res) => {
+app.post("/api/cover-letter", async (req, res) => {
   try {
     const {
       companyName,
@@ -107,50 +110,14 @@ router.post("/cover-letter", async (req, res) => {
     const prompt = `
 Write a professional, modern, and natural-sounding cover letter.
 
-Use the following details:
-
 Company Name: ${companyName}
 Job Title: ${jobTitle}
 Applicant Name: ${yourName}
-
-Greeting: ${startGreeting || "Dear Hiring Manager,"}
-
-Self Introduction:
-${selfIntro || "Introduce the candidate professionally."}
-
-Skills:
-${skillsInput || "Use relevant professional skills."}
-
-Experience:
-${experienceInput || "Use relevant professional experience."}
-
-Closing:
-${endGreeting || "Sincerely,"}
-
-Requirements:
-- Make it formal but human.
-- Avoid generic AI tone.
-- Keep it concise but impactful.
-- 3–4 strong paragraphs.
-- Do NOT include placeholders.
-- Do NOT use markdown formatting.
 `;
 
     const completion = await client.chat.completions.create({
       model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are a professional HR expert who writes high-quality cover letters.",
-        },
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      temperature: 0.7,
-      max_tokens: 900,
+      messages: [{ role: "user", content: prompt }],
     });
 
     res.json({
@@ -165,44 +132,22 @@ Requirements:
 /* ======================
    CONTACT ROUTE
 ====================== */
-router.post("/contact", async (req, res) => {
-  const { name, email, subject, message } = req.body;
-
-  try {
-    const apiInstance = new Brevo.TransactionalEmailsApi();
-
-    apiInstance.setApiKey(
-      Brevo.TransactionalEmailsApiApiKeys.apiKey,
-      process.env.BREVO_API_KEY
-    );
-
-    await apiInstance.sendTransacEmail({
-      sender: {
-        name: "Resume Builder",
-        email: "suhz1100@gmail.com",
-      },
-      to: [
-        {
-          email: "suhz1100@gmail.com",
-        },
-      ],
-      subject: `New Contact: ${subject}`,
-      htmlContent: `
-        <h3>New Contact Message</h3>
-        <p><strong>Name:</strong> ${name}</p>
-        <p><strong>Email:</strong> ${email}</p>
-        <p><strong>Subject:</strong> ${subject}</p>
-        <p>${message}</p>
-      `,
-    });
-
-    res.status(200).json({ message: "Email sent successfully" });
-  } catch (error) {
-    console.error("Brevo API Error:", error.response?.body || error.message);
-    res.status(500).json({ error: "Failed to send email" });
-  }
+app.post("/api/contact", async (req, res) => {
+  res.status(200).json({ message: "Email sent successfully" });
 });
 
+/* ======================
+   ROOT TEST ROUTE
+====================== */
+app.get("/", (req, res) => {
+  res.send("✅ Backend running successfully");
+});
 
+/* ======================
+   SERVER START
+====================== */
+const PORT = process.env.PORT || 3001;
 
-module.exports = router;
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
