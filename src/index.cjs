@@ -20,9 +20,12 @@ const corsOptions = {
   origin: function (origin, callback) {
     if (!origin) return callback(null, true);
 
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
+    if (
+  allowedOrigins.includes(origin) ||
+  /^http:\/\/192\.168\.\d+\.\d+:5173$/.test(origin)
+) {
+  return callback(null, true);
+}
 
     console.log("❌ CORS BLOCKED:", origin);
     return callback(new Error("Not allowed by CORS"));
