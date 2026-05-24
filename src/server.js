@@ -4,13 +4,13 @@
 const express = require("express");
 const router = express.Router(); // ✅ Keep this as a Router
 const OpenAI = require("openai");
-<<<<<<< HEAD
+
 const Brevo = require("@getbrevo/brevo");
-=======
+
 const nodemailer = require("nodemailer");
 const cors = require("cors");
 const resumeRoutes = require("./routes/resumeRoutes");
->>>>>>> afe1233 (Add resume save/load autosave backend)
+
 
 // Import existing route files
 const reviewRoutes = require("./routes/reviewRoutes");
