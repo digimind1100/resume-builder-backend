@@ -9,7 +9,10 @@ const Brevo = require("@getbrevo/brevo");
 
 const nodemailer = require("nodemailer");
 const cors = require("cors");
-const resumeRoutes = require("./routes/resumeRoutes");
+/* ======================
+   Add ResumeRoute for RENDER
+====================== */
+const resumeRoutes = require("./routes/resumeRoutes"); 
 
 
 // Import existing route files
