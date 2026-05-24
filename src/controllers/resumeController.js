@@ -1,5 +1,8 @@
 const Resume = require("../models/Resume");
 
+/* ===============================
+   SAVE RESUME
+================================ */
 exports.saveResume = async (req, res) => {
     try {
         const { templateId, data } = req.body;
@@ -32,6 +35,7 @@ exports.saveResume = async (req, res) => {
             message: "Resume saved successfully",
             resume,
         });
+
     } catch (error) {
         console.error("SAVE RESUME ERROR:", error);
 
@@ -40,35 +44,36 @@ exports.saveResume = async (req, res) => {
             message: "Server error",
         });
     }
+};
 
-    exports.loadResume = async (req, res) => {
-        try {
-            const resume = await Resume.findOne({
-                user: req.user.id,
-                templateId: "FlorenceClassic",
-            });
+/* ===============================
+   LOAD RESUME
+================================ */
+exports.loadResume = async (req, res) => {
+    try {
+        const resume = await Resume.findOne({
+            user: req.user.id,
+            templateId: "FlorenceClassic",
+        });
 
-            if (!resume) {
-                return res.status(404).json({
-                    success: false,
-                    message: "No saved resume found",
-                });
-            }
-
-            res.status(200).json({
-                success: true,
-                resume: resume.data,
-            });
-        } catch (error) {
-            console.error("LOAD RESUME ERROR:", error);
-
-            res.status(500).json({
+        if (!resume) {
+            return res.status(404).json({
                 success: false,
-                message: "Server error",
+                message: "No saved resume found",
             });
         }
-    };
 
+        res.status(200).json({
+            success: true,
+            resume: resume.data,
+        });
 
+    } catch (error) {
+        console.error("LOAD RESUME ERROR:", error);
 
+        res.status(500).json({
+            success: false,
+            message: "Server error",
+        });
+    }
 };
