@@ -13,7 +13,6 @@ const cors = require("cors");
    Add ResumeRoute for RENDER
 ====================== */
 const resumeRoutes = require("./routes/resumeRoutes");
-app.use("/resume", resumeRoutes);
 
 
 // Import existing route files
@@ -38,6 +37,7 @@ const client = new OpenAI({
 router.use("/auth", authRoutes); 
 router.use("/reviews", reviewRoutes);
 router.use("/admin/reviews", adminReviewRoutes);
+router.use("/resume", resumeRoutes);
 
 // AI Suggest Route (/api/suggest)
 router.post("/suggest", async (req, res) => {
