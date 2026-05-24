@@ -60,6 +60,11 @@ app.get("/api/health", (req, res) => {
 ================================ */
 app.use("/api/auth", require("./routes/authRoutes"));
 
+/* ===============================
+   📝 RESUME ROUTES
+================================ */
+app.use("/api/resume", require("./routes/resumeRoutes"));
+
 
 /* ===============================
    💳 PAYMENT ROUTES
