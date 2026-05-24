@@ -3,6 +3,7 @@ const express = require("express");
 const OpenAI = require("openai");
 const nodemailer = require("nodemailer");
 const cors = require("cors");
+const resumeRoutes = require("./routes/resumeRoutes");
 
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminReviewRoutes = require("./routes/adminReviews");
