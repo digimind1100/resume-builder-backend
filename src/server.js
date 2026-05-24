@@ -13,7 +13,7 @@ const cors = require("cors");
    Add ResumeRoute for RENDER
 ====================== */
 const resumeRoutes = require("./routes/resumeRoutes");
-
+app.use("/resume", resumeRoutes);
 
 // Import existing route files
 const reviewRoutes = require("./routes/reviewRoutes");
