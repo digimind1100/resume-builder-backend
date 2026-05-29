@@ -51,9 +51,13 @@ exports.saveResume = async (req, res) => {
 ================================ */
 exports.loadResume = async (req, res) => {
     try {
+
+        const templateId =
+            req.query.templateId || "FlorenceClassic";
+
         const resume = await Resume.findOne({
             user: req.user.id,
-            templateId: "FlorenceClassic",
+            templateId,
         });
 
         if (!resume) {
@@ -69,11 +73,16 @@ exports.loadResume = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("LOAD RESUME ERROR:", error);
+
+        console.error(
+            "LOAD RESUME ERROR:",
+            error
+        );
 
         res.status(500).json({
             success: false,
             message: "Server error",
         });
+
     }
 };
