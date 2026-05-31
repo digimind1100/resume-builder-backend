@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
+const { requestContext } = require("./context");
 
 const app = express();
 
@@ -42,6 +43,7 @@ app.options("*", cors(corsOptions));
 ================================ */
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(requestContext);
 
 /* ===============================
    🗄️ DATABASE

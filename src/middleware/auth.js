@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { setAuthContext } = require("../context");
 
 /**
  * 🔐 Require logged-in user (JWT)
@@ -33,6 +34,7 @@ async function requireAuth(req, res, next) {
 
     // 5️⃣ Attach FULL user object
     req.user = user;
+    setAuthContext({ user, token });
 
     next();
   } catch (err) {
