@@ -9,14 +9,26 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(false);
   const [initializing, setInitializing] = useState(true);
+const isDev = import.meta.env.DEV;
 
   // 🔁 Restore session on reload
   useEffect(() => {
-    const savedToken = localStorage.getItem(TOKEN_KEY);
-    if (!savedToken) {
-      setInitializing(false);
-      return;
-    }
+
+  const isDev = import.meta.env.DEV;
+
+  // 🔥 DEV BYPASS (STOP AUTH ENTIRELY)
+  if (isDev) {
+    setUser({ dev: true });
+    setToken("dev-token");
+    setInitializing(false);
+    return;
+  }
+
+  const savedToken = localStorage.getItem(TOKEN_KEY);
+  if (!savedToken) {
+    setInitializing(false);
+    return;
+  }
 
     setToken(savedToken);
 

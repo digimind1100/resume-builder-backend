@@ -4,7 +4,16 @@
 const express = require("express");
 const router = express.Router(); // ✅ Keep this as a Router
 const OpenAI = require("openai");
+
 const Brevo = require("@getbrevo/brevo");
+
+const nodemailer = require("nodemailer");
+const cors = require("cors");
+/* ======================
+   Add ResumeRoute for RENDER
+====================== */
+const resumeRoutes = require("./routes/resumeRoutes");
+
 
 // Import existing route files
 const reviewRoutes = require("./routes/reviewRoutes");
@@ -28,6 +37,7 @@ const client = new OpenAI({
 router.use("/auth", authRoutes); 
 router.use("/reviews", reviewRoutes);
 router.use("/admin/reviews", adminReviewRoutes);
+router.use("/resume", resumeRoutes);
 
 // AI Suggest Route (/api/suggest)
 router.post("/suggest", async (req, res) => {

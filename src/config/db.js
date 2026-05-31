@@ -1,5 +1,6 @@
 // src/config/db.js
 const mongoose = require("mongoose");
+require("dotenv").config();
 
 const connectDB = async () => {
   try {
@@ -10,7 +11,7 @@ const connectDB = async () => {
       process.exit(1);
     }
 
-    const conn = await mongoose.connect(mongoUri);
+    const conn = await mongoose.connect(process.env.MONGODB_URI)
 
     console.log("✅ MongoDB connected");
     console.log("🧠 CONNECTED DB NAME:", conn.connection.name);
