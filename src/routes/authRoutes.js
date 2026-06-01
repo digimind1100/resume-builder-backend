@@ -2,10 +2,48 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const Review = require("../models/Review");
 
 const router = express.Router();
 
-/**
+function signToken(user) {
+  return jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
+  });
+}
+
+function reviewAllowsAccess(review) {
+  return ["pending", "approved"].includes(review?.status);
+}
+
+async function getReviewGate(userId) {
+  const review = await Review.findOne({ userId }).select("status");
+
+  return {
+    hasSubmittedReview: Boolean(review),
+    reviewStatus: review?.status || null,
+    hasReviewAccess: reviewAllowsAccess(review),
+  };
+}
+
+function buildAuthUser(user, reviewGate) {
+  const canAccessPremium = user.isPaid === true || reviewGate.hasReviewAccess;
+
+  return {
+    id: user._id,
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    isPaid: canAccessPremium,
+    canAccessPremium,
+    hasSubmittedReview: reviewGate.hasSubmittedReview,
+    reviewStatus: reviewGate.reviewStatus,
+    plan: user.plan,
+    accessUntil: user.accessUntil,
+  };
+}
+
+/*
  * POST /api/auth/signup
  */
 router.post("/signup", async (req, res) => {
@@ -35,23 +73,15 @@ router.post("/signup", async (req, res) => {
       passwordHash,
     });
 
-    const token = jwt.sign(
-      { id: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
     return res.status(201).json({
-  success: true,
-  token,
-  user: {
-    id: user._id,
-    fullName: user.fullName, // ✅ ADD THIS
-    email: user.email,
-    isPaid: user.isPaid,
-  },
-});
-
+      success: true,
+      token: signToken(user),
+      user: buildAuthUser(user, {
+        hasSubmittedReview: false,
+        reviewStatus: null,
+        hasReviewAccess: false,
+      }),
+    });
   } catch (err) {
     console.error("SIGNUP ERROR:", err);
     return res.status(500).json({
@@ -61,7 +91,7 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-/**
+/*
  * POST /api/auth/login
  */
 router.post("/login", async (req, res) => {
@@ -75,7 +105,7 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
       return res.status(400).json({
         success: false,
@@ -91,21 +121,12 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const token = jwt.sign(
-      { id: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
+    const reviewGate = await getReviewGate(user._id);
 
     res.json({
       success: true,
-      token,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        isPaid: user.isPaid,
-      },
+      token: signToken(user),
+      user: buildAuthUser(user, reviewGate),
     });
   } catch (err) {
     console.error("Login error:", err);
@@ -115,13 +136,14 @@ router.post("/login", async (req, res) => {
     });
   }
 });
-/**
+
+/*
  * GET /api/auth/me
  */
 router.get("/me", async (req, res) => {
   try {
     const auth = req.headers.authorization;
-    if (!auth) {
+    if (!auth || !auth.startsWith("Bearer ")) {
       return res.status(401).json({ success: false });
     }
 
@@ -133,23 +155,15 @@ router.get("/me", async (req, res) => {
       return res.status(404).json({ success: false });
     }
 
+    const reviewGate = await getReviewGate(user._id);
+
     res.json({
       success: true,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role,          // 🔥 THIS IS THE FIX
-        isPaid: user.isPaid,
-        plan: user.plan,
-        accessUntil: user.accessUntil,
-      },
+      user: buildAuthUser(user, reviewGate),
     });
   } catch (err) {
     res.status(401).json({ success: false });
   }
-
 });
-
 
 module.exports = router;
