@@ -1,50 +1,95 @@
 const express = require("express");
 const router = express.Router();
 const Review = require("../models/Review");
+const requireAuth = require("../middleware/auth");
 
-/* =========================
-   USER — Submit Review
-========================= */
-router.post("/", async (req, res) => {
+function reviewAllowsAccess(review) {
+  return ["pending", "approved"].includes(review?.status);
+}
+
+/*
+ * USER: submit review.
+ * A pending review immediately unlocks PDF download/profile image upload.
+ */
+router.post("/", requireAuth, async (req, res) => {
   try {
-    const {userId, name, rating, comment, templateId } = req.body;
-if (!userId) {
-      return res.status(400).json({ message: "userId required" });
-    }
-    // rating is required, comment can be optional
+    const { name, rating, comment, templateId } = req.body;
+
     if (!rating) {
-      return res.status(400).json({ message: "Rating required" });
+      return res.status(400).json({
+        success: false,
+        message: "Rating required",
+      });
     }
 
-    const review = new Review({
-  userId,
-  name: name || "Anonymous",
-  rating,
-  comment: comment || "",
-  templateId: templateId || "general",
-  status: "pending",
-});
+    const existingReview = await Review.findOne({ userId: req.user._id });
 
+    if (existingReview && reviewAllowsAccess(existingReview)) {
+      return res.json({
+        success: true,
+        message: "Review already submitted",
+        canAccessPremium: true,
+        reviewStatus: existingReview.status,
+      });
+    }
+
+    const review = existingReview || new Review({ userId: req.user._id });
+
+    review.name = name || req.user.fullName || "Anonymous";
+    review.rating = rating;
+    review.comment = comment || "No comment";
+    review.templateId = templateId || "general";
+    review.status = "pending";
 
     await review.save();
 
     res.status(201).json({
-      message: "Review submitted for approval"
+      success: true,
+      message: "Review submitted for approval",
+      canAccessPremium: true,
+      reviewStatus: review.status,
     });
-
   } catch (err) {
-    console.error("❌ Review save error:", err.message);
-    res.status(500).json({ message: "Failed to submit review" });
+    console.error("Review save error:", err.message);
+    res.status(500).json({
+      success: false,
+      message: "Failed to submit review",
+    });
   }
 });
 
-/* =========================
-   PUBLIC — Approved Reviews
-========================= */
+/*
+ * USER: check review gate status.
+ */
+router.get("/status", requireAuth, async (req, res) => {
+  try {
+    const review = await Review.findOne({ userId: req.user._id }).select(
+      "status createdAt updatedAt"
+    );
+
+    res.json({
+      success: true,
+      hasSubmittedReview: Boolean(review),
+      canAccessPremium: reviewAllowsAccess(review),
+      reviewStatus: review?.status || null,
+    });
+  } catch (err) {
+    console.error("Review status error:", err.message);
+    res.status(500).json({
+      success: false,
+      message: "Failed to check review status",
+    });
+  }
+});
+
+/*
+ * PUBLIC: approved reviews for website review page.
+ */
 router.get("/", async (req, res) => {
   try {
-    const reviews = await Review.find({ status: "approved" })
-      .sort({ createdAt: -1 });
+    const reviews = await Review.find({ status: "approved" }).sort({
+      createdAt: -1,
+    });
 
     res.json(reviews);
   } catch (err) {

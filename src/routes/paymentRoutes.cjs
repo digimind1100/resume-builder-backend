@@ -3,6 +3,7 @@ const User = require("../models/User"); // assume User model already CommonJS
 const requireAuth = require("../middleware/auth");
 const { requireAdmin } = require("../middleware/auth");
 const Payment = require("../models/payment.cjs");
+const Review = require("../models/Review");
 const { activateMonthlyPro } = require("../utils/activatePro");
 
 const router = express.Router();
@@ -69,9 +70,18 @@ router.get("/check", requireAuth, async (req, res) => {
       "isPaid plan accessUntil"
     );
 
+    const review = await Review.findOne({ userId: req.user._id }).select(
+      "status"
+    );
+    const hasReviewAccess = ["pending", "approved"].includes(review?.status);
+    const canAccessPremium = user?.isPaid === true || hasReviewAccess;
+
     return res.json({
       success: true,
-      isPaid: user?.isPaid === true,
+      isPaid: canAccessPremium,
+      canAccessPremium,
+      hasSubmittedReview: Boolean(review),
+      reviewStatus: review?.status || null,
       plan: user?.plan || null,
       accessUntil: user?.accessUntil || null,
     });

@@ -66,6 +66,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
    📝 RESUME ROUTES
 ================================ */
 app.use("/api/resume", require("./routes/resumeRoutes"));
+app.use("/api/reviews", require("./routes/reviewRoutes"));
 
 
 /* ===============================
@@ -82,6 +83,12 @@ app.use("/api/promo", require("./routes/promoRoutes"));
    👑 ADMIN ROUTES (optional)
 ================================ */
 app.use("/api/admin", require("./routes/adminPromoRoutes"));
+app.use(
+  "/api/admin/reviews",
+  require("./middleware/auth"),
+  require("./middleware/auth").requireAdmin,
+  require("./routes/adminReviews")
+);
 
 /* ===============================
    ❌ GLOBAL ERROR HANDLER

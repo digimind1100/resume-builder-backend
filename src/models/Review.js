@@ -1,45 +1,47 @@
 const mongoose = require("mongoose");
 
-const reviewSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-    trim: true
-  },
+const reviewSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
-  rating: {
-    type: Number,
-    required: true,
-    min: 1,
-    max: 5
-  },
-  userId: {
-  type: String,
-  required: true,
-  unique: true
-},
+    rating: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 5,
+    },
 
-  comment: {
-    type: String,
-    required: true,
-    trim: true
-  },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      unique: true,
+      index: true,
+    },
 
-  templateId: {
-    type: String,
-    default: "general"
-  },
+    comment: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
-  status: {
-    type: String,
-    enum: ["pending", "approved", "rejected"],
-    default: "pending"
-  },
+    templateId: {
+      type: String,
+      default: "general",
+    },
 
-  createdAt: {
-    type: Date,
-    default: Date.now
-  }
-});
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+      index: true,
+    },
+  },
+  { timestamps: true }
+);
 
 module.exports = mongoose.model("Review", reviewSchema);
