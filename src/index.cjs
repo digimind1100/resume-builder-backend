@@ -64,6 +64,8 @@ app.use("/api/auth", require("./routes/authRoutes"));
 
 app.use("/api", require("./server"));
 
+
+
 /* ===============================
    📝 RESUME ROUTES
 ================================ */
@@ -98,6 +100,8 @@ app.use(
   require("./routes/adminReviews")
 );
 
+
+app.use("/api", require("./routes/aiTestRoutes"));
 /* ===============================
    ❌ GLOBAL ERROR HANDLER
 ================================ */
