@@ -2,8 +2,34 @@ const express = require("express");
 const router = express.Router();
 const Review = require("../models/Review");
 
+async function updateReviewStatus(req, res, status) {
+  try {
+    const review = await Review.findByIdAndUpdate(
+      req.params.id,
+      { $set: { status } },
+      { new: true }
+    );
+
+    if (!review) {
+      return res.status(404).json({ success: false, message: "Review not found" });
+    }
+
+    return res.json({
+      success: true,
+      message: `Review ${status}`,
+      review,
+    });
+  } catch (err) {
+    console.error(`Admin review ${status} error:`, err.message);
+    return res.status(500).json({
+      success: false,
+      message: `Review ${status} failed`,
+    });
+  }
+}
+
 /* =========================
-   ADMIN — GET REVIEWS
+   ADMIN - GET REVIEWS
 ========================= */
 router.get("/", async (req, res) => {
   try {
@@ -13,32 +39,39 @@ router.get("/", async (req, res) => {
     const reviews = await Review.find(filter).sort({ createdAt: -1 });
     res.json(reviews);
   } catch (err) {
-    console.error("❌ Admin fetch error:", err.message);
+    console.error("Admin reviews fetch error:", err.message);
     res.status(500).json({ message: "Failed to fetch reviews" });
   }
 });
 
 /* =========================
-   ADMIN — APPROVE (FORCED)
+   ADMIN - APPROVE
 ========================= */
 router.post("/:id/approve", async (req, res) => {
-  try {
-    const result = await Review.updateOne(
-      { _id: req.params.id },
-      { $set: { status: "approved" } }
-    );
-
-    if (result.matchedCount === 0) {
-      return res.status(404).json({ message: "Review not found" });
-    }
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error("❌ Admin approve error:", err.message);
-    res.status(500).json({ message: "Approve failed" });
-  }
+  return updateReviewStatus(req, res, "approved");
 });
 
+/* =========================
+   ADMIN - REJECT
+========================= */
+router.post("/:id/reject", async (req, res) => {
+  return updateReviewStatus(req, res, "rejected");
+});
 
+/* =========================
+   ADMIN - UPDATE STATUS
+========================= */
+router.patch("/:id", async (req, res) => {
+  const { status } = req.body;
+
+  if (!["approved", "rejected"].includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: "Status must be approved or rejected",
+    });
+  }
+
+  return updateReviewStatus(req, res, status);
+});
 
 module.exports = router;

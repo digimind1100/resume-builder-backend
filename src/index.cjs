@@ -31,7 +31,7 @@ const corsOptions = {
     console.log("❌ CORS BLOCKED:", origin);
     return callback(new Error("Not allowed by CORS"));
   },
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
 };
@@ -85,6 +85,12 @@ app.use("/api/promo", require("./routes/promoRoutes"));
 app.use("/api/admin", require("./routes/adminPromoRoutes"));
 app.use(
   "/api/admin/reviews",
+  require("./middleware/auth"),
+  require("./middleware/auth").requireAdmin,
+  require("./routes/adminReviews")
+);
+app.use(
+  "/api/admin/review",
   require("./middleware/auth"),
   require("./middleware/auth").requireAdmin,
   require("./routes/adminReviews")
