@@ -69,10 +69,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/resume", require("./routes/resumeRoutes"));
 app.use("/api/reviews", require("./routes/reviewRoutes"));
 
-/* ===============================
-   🤖 AI ROUTES
-================================ */
-app.use("/api", require("./routes/aiTestRoutes"));
+
 
 
 /* ===============================
@@ -101,6 +98,11 @@ app.use(
   require("./middleware/auth").requireAdmin,
   require("./routes/adminReviews")
 );
+
+/* ===============================
+   🤖 AI ROUTES
+================================ */
+app.use("/api", require("./routes/aiTestRoutes"));
 
 /* ===============================
    ❌ GLOBAL ERROR HANDLER
