@@ -63,9 +63,6 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", require("./routes/authRoutes"));
 
 
-
-
-
 /* ===============================
    📝 RESUME ROUTES
 ================================ */
@@ -105,8 +102,6 @@ app.use(
   require("./routes/adminReviews")
 );
 
-
-app.use("/api", require("./routes/aiTestRoutes"));
 /* ===============================
    ❌ GLOBAL ERROR HANDLER
 ================================ */
