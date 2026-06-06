@@ -1,5 +1,6 @@
 const express = require("express");
 const OpenAI = require("openai");
+const Stats = require("../models/Stats");
 
 const router = express.Router();
 
@@ -47,7 +48,20 @@ router.post("/suggest", async (req, res) => {
       .map((line) => line.replace(/^[-•\d.\s]+/, "").trim())
       .filter(Boolean);
 
-    res.json({ items: items || [] });
+    const generatedItems = items || [];
+
+    if (generatedItems.length > 0) {
+      await Stats.findOneAndUpdate(
+        { key: "global" },
+        {
+          $setOnInsert: { key: "global" },
+          $inc: { aiSuggestionsGenerated: generatedItems.length },
+        },
+        { new: true, upsert: true }
+      );
+    }
+
+    res.json({ items: generatedItems });
   } catch (err) {
     console.error("AI suggest error:", err.message);
     res.status(500).json({ error: "AI error" });
