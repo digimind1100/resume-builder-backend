@@ -15,6 +15,13 @@ router.post("/", requireAuth, async (req, res) => {
   try {
     const { name, rating, comment, templateId } = req.body;
 
+    if (req.user.emailVerified !== true) {
+      return res.status(403).json({
+        success: false,
+        message: "Please verify your email before submitting a review",
+      });
+    }
+
     if (!rating) {
       return res.status(400).json({
         success: false,

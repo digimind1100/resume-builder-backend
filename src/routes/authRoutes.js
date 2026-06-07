@@ -1,8 +1,11 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const Review = require("../models/Review");
+const requireAuth = require("../middleware/auth");
+const sendVerificationEmail = require("../utils/sendVerificationEmail");
 
 const router = express.Router();
 
@@ -33,6 +36,7 @@ function buildAuthUser(user, reviewGate) {
     id: user._id,
     fullName: user.fullName,
     email: user.email,
+    emailVerified: user.emailVerified === true,
     role: user.role,
     isPaid: canAccessPremium,
     canAccessPremium,
@@ -41,6 +45,20 @@ function buildAuthUser(user, reviewGate) {
     plan: user.plan,
     accessUntil: user.accessUntil,
   };
+}
+
+function generateVerificationCode() {
+  return crypto.randomInt(100000, 1000000).toString();
+}
+
+async function saveAndSendVerificationCode(user) {
+  const code = generateVerificationCode();
+
+  user.emailVerificationCodeHash = await bcrypt.hash(code, 10);
+  user.emailVerificationExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+  await user.save();
+
+  await sendVerificationEmail(user, code);
 }
 
 /*
@@ -71,6 +89,7 @@ router.post("/signup", async (req, res) => {
       fullName,
       email: email.toLowerCase(),
       passwordHash,
+      emailVerified: false,
     });
 
     return res.status(201).json({
@@ -87,6 +106,101 @@ router.post("/signup", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Signup failed",
+    });
+  }
+});
+
+/*
+ * POST /api/auth/send-verification-code
+ */
+router.post("/send-verification-code", requireAuth, async (req, res) => {
+  try {
+    if (req.user.emailVerified === true) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is already verified",
+      });
+    }
+
+    await saveAndSendVerificationCode(req.user);
+
+    return res.json({
+      success: true,
+      message: "Verification code sent",
+    });
+  } catch (err) {
+    console.error("Send verification code error:", err.message);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to send verification code",
+    });
+  }
+});
+
+/*
+ * POST /api/auth/verify-email
+ */
+router.post("/verify-email", requireAuth, async (req, res) => {
+  try {
+    const code = String(req.body?.code || "").trim();
+
+    if (req.user.emailVerified === true) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is already verified",
+      });
+    }
+
+    if (!/^\d{6}$/.test(code) || !req.user.emailVerificationCodeHash) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid verification code",
+      });
+    }
+
+    if (
+      !req.user.emailVerificationExpiresAt ||
+      req.user.emailVerificationExpiresAt.getTime() < Date.now()
+    ) {
+      req.user.emailVerificationCodeHash = null;
+      req.user.emailVerificationExpiresAt = null;
+      await req.user.save();
+
+      return res.status(400).json({
+        success: false,
+        message: "Verification code expired",
+      });
+    }
+
+    const codeMatches = await bcrypt.compare(
+      code,
+      req.user.emailVerificationCodeHash
+    );
+
+    if (!codeMatches) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid verification code",
+      });
+    }
+
+    req.user.emailVerified = true;
+    req.user.emailVerificationCodeHash = null;
+    req.user.emailVerificationExpiresAt = null;
+    await req.user.save();
+
+    const reviewGate = await getReviewGate(req.user._id);
+
+    return res.json({
+      success: true,
+      message: "Email verified",
+      user: buildAuthUser(req.user, reviewGate),
+    });
+  } catch (err) {
+    console.error("Verify email error:", err.message);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to verify email",
     });
   }
 });

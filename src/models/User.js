@@ -20,6 +20,21 @@ const userSchema = new mongoose.Schema(
       required: true,
     },
 
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    emailVerificationCodeHash: {
+      type: String,
+      default: null,
+    },
+
+    emailVerificationExpiresAt: {
+      type: Date,
+      default: null,
+    },
+
     role: {
       type: String,
       default: "user",
