@@ -61,6 +61,10 @@ async function saveAndSendVerificationCode(user) {
   await sendVerificationEmail(user, code);
 }
 
+function isEmailConfigError(err) {
+  return err?.code === "EMAIL_CONFIG_MISSING";
+}
+
 /*
  * POST /api/auth/signup
  */
@@ -92,9 +96,18 @@ router.post("/signup", async (req, res) => {
       emailVerified: false,
     });
 
+    let verificationEmailSent = false;
+    try {
+      await saveAndSendVerificationCode(user);
+      verificationEmailSent = true;
+    } catch (emailErr) {
+      console.error("Signup verification email error:", emailErr.message);
+    }
+
     return res.status(201).json({
       success: true,
       token: signToken(user),
+      verificationEmailSent,
       user: buildAuthUser(user, {
         hasSubmittedReview: false,
         reviewStatus: null,
@@ -130,6 +143,13 @@ router.post("/send-verification-code", requireAuth, async (req, res) => {
     });
   } catch (err) {
     console.error("Send verification code error:", err.message);
+    if (isEmailConfigError(err)) {
+      return res.status(500).json({
+        success: false,
+        message: "Email service is not configured",
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Failed to send verification code",

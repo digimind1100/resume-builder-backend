@@ -11,7 +11,9 @@ function assertEmailConfig() {
   const missing = required.filter((key) => !process.env[key]);
 
   if (missing.length > 0) {
-    throw new Error(`Missing email configuration: ${missing.join(", ")}`);
+    const err = new Error(`Missing email configuration: ${missing.join(", ")}`);
+    err.code = "EMAIL_CONFIG_MISSING";
+    throw err;
   }
 }
 
