@@ -96,18 +96,9 @@ router.post("/signup", async (req, res) => {
       emailVerified: false,
     });
 
-    let verificationEmailSent = false;
-    try {
-      await saveAndSendVerificationCode(user);
-      verificationEmailSent = true;
-    } catch (emailErr) {
-      console.error("Signup verification email error:", emailErr.message);
-    }
-
     return res.status(201).json({
       success: true,
       token: signToken(user),
-      verificationEmailSent,
       user: buildAuthUser(user, {
         hasSubmittedReview: false,
         reviewStatus: null,
@@ -162,7 +153,7 @@ router.post("/send-verification-code", requireAuth, async (req, res) => {
  */
 router.post("/verify-email", requireAuth, async (req, res) => {
   try {
-    const code = String(req.body?.code || "").trim();
+    const code = String(req.body?.code || "").replace(/\D/g, "");
 
     if (req.user.emailVerified === true) {
       return res.status(400).json({
