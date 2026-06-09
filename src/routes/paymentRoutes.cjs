@@ -5,6 +5,7 @@ const { requireAdmin } = require("../middleware/auth");
 const Payment = require("../models/payment.cjs");
 const Review = require("../models/Review");
 const { activateMonthlyPro } = require("../utils/activatePro");
+const { getPdfDownloadState, hasActivePaidAccess } = require("../utils/access");
 
 const router = express.Router();
 
@@ -67,19 +68,26 @@ router.post("/submit", requireAuth, async (req, res) => {
 router.get("/check", requireAuth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select(
-      "isPaid plan accessUntil"
+      "isPaid plan accessUntil pdfDownloadCount firstPdfDownloadedAt lastPdfDownloadedAt"
     );
 
     const review = await Review.findOne({ userId: req.user._id }).select(
       "status"
     );
     const hasReviewAccess = ["pending", "approved"].includes(review?.status);
-    const canAccessPremium = user?.isPaid === true || hasReviewAccess;
+    const hasPaidAccess = hasActivePaidAccess(user);
+    const downloadState = getPdfDownloadState(user);
+    const canAccessPremium = hasPaidAccess || hasReviewAccess;
 
     return res.json({
       success: true,
-      isPaid: canAccessPremium,
+      isPaid: hasPaidAccess,
       canAccessPremium,
+      hasPaidAccess,
+      canDownloadPdf: downloadState.canDownloadPdf,
+      paymentRequired: downloadState.paymentRequired,
+      pdfDownloadCount: downloadState.pdfDownloadCount,
+      remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
       hasSubmittedReview: Boolean(review),
       reviewStatus: review?.status || null,
       plan: user?.plan || null,

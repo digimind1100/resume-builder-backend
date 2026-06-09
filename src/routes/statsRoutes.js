@@ -1,6 +1,8 @@
 const express = require("express");
 const Stats = require("../models/Stats");
 const Review = require("../models/Review");
+const requireAuth = require("../middleware/auth");
+const { getPdfDownloadState } = require("../utils/access");
 
 const router = express.Router();
 
@@ -58,9 +60,41 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.post("/download", async (req, res) => {
+router.get("/download/access", requireAuth, async (req, res) => {
+  try {
+    const downloadState = getPdfDownloadState(req.user);
+
+    res.json({
+      success: true,
+      emailVerified: req.user.emailVerified === true,
+      canDownloadPdf:
+        req.user.emailVerified === true && downloadState.canDownloadPdf,
+      paymentRequired:
+        req.user.emailVerified === true && downloadState.paymentRequired,
+      pdfDownloadCount: downloadState.pdfDownloadCount,
+      remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
+      hasPaidAccess: downloadState.hasPaidAccess,
+      accessUntil: req.user.accessUntil,
+    });
+  } catch (err) {
+    console.error("Download access error:", err.message);
+    res.status(500).json({
+      success: false,
+      message: "Failed to check download access",
+    });
+  }
+});
+
+router.post("/download", requireAuth, async (req, res) => {
   try {
     const { type } = req.body;
+
+    if (req.user.emailVerified !== true) {
+      return res.status(403).json({
+        success: false,
+        message: "Please verify your email before downloading PDF",
+      });
+    }
 
     if (!["ai", "nonAi"].includes(type)) {
       return res.status(400).json({
@@ -69,6 +103,29 @@ router.post("/download", async (req, res) => {
       });
     }
 
+    const now = new Date();
+    const downloadState = getPdfDownloadState(req.user, now);
+
+    if (downloadState.paymentRequired) {
+      return res.status(402).json({
+        success: false,
+        paymentRequired: true,
+        canDownloadPdf: false,
+        message: "Free PDF download already used. Please upgrade to continue downloading.",
+        pdfDownloadCount: downloadState.pdfDownloadCount,
+        remainingFreePdfDownloads: 0,
+        accessUntil: req.user.accessUntil,
+      });
+    }
+
+    req.user.pdfDownloadCount = downloadState.pdfDownloadCount + 1;
+    req.user.lastPdfDownloadedAt = now;
+    if (!req.user.firstPdfDownloadedAt) {
+      req.user.firstPdfDownloadedAt = now;
+    }
+    await req.user.save();
+
+    const updatedDownloadState = getPdfDownloadState(req.user, now);
     const increment =
       type === "ai" ? { aiDownloads: 1 } : { nonAiDownloads: 1 };
 
@@ -80,6 +137,12 @@ router.post("/download", async (req, res) => {
 
     res.json({
       success: true,
+      paymentRequired: false,
+      canDownloadPdf: updatedDownloadState.canDownloadPdf,
+      pdfDownloadCount: updatedDownloadState.pdfDownloadCount,
+      remainingFreePdfDownloads:
+        updatedDownloadState.remainingFreePdfDownloads,
+      accessUntil: req.user.accessUntil,
       stats: {
         aiDownloads: stats.aiDownloads,
         nonAiDownloads: stats.nonAiDownloads,

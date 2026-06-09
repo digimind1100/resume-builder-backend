@@ -2,6 +2,7 @@ const express = require("express");
 const auth = require("../middleware/auth");
 const PromoCode = require("../models/PromoCode");
 const User = require("../models/User");
+const { hasActivePaidAccess } = require("../utils/access");
 
 const router = express.Router();
 
@@ -55,7 +56,7 @@ router.post("/redeem", auth, async (req, res) => {
     }
 
     // 5️⃣ Already premium check
-    if (user.isPaid) {
+    if (hasActivePaidAccess(user)) {
       return res.status(400).json({
         success: false,
         message: "You already have premium access",

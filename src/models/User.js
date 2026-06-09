@@ -71,6 +71,22 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+
+    pdfDownloadCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    firstPdfDownloadedAt: {
+      type: Date,
+      default: null,
+    },
+
+    lastPdfDownloadedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );
