@@ -36,7 +36,7 @@ async function getReviewGate(userId) {
 function buildAuthUser(user, reviewGate) {
   const hasPaidAccess = hasActivePaidAccess(user);
   const downloadState = getPdfDownloadState(user);
-  const canAccessPremium = hasPaidAccess || reviewGate.hasReviewAccess;
+  const canAccessPremium = hasPaidAccess || downloadState.canDownloadPdf;
 
   return {
     id: user._id,
@@ -53,6 +53,7 @@ function buildAuthUser(user, reviewGate) {
     remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
     hasSubmittedReview: reviewGate.hasSubmittedReview,
     reviewStatus: reviewGate.reviewStatus,
+    hasReviewAccess: reviewGate.hasReviewAccess,
     plan: user.plan,
     accessUntil: user.accessUntil,
   };

@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Review = require("../models/Review");
 const requireAuth = require("../middleware/auth");
+const { getPdfDownloadState, hasActivePaidAccess } = require("../utils/access");
 
 function reviewAllowsAccess(review) {
   return ["pending", "approved"].includes(review?.status);
@@ -9,11 +10,15 @@ function reviewAllowsAccess(review) {
 
 /*
  * USER: submit review.
- * A pending review immediately unlocks PDF download/profile image upload.
+ * Review submission requires verified email. PDF download access is enforced
+ * separately by the download gate.
  */
 router.post("/", requireAuth, async (req, res) => {
   try {
     const { name, rating, comment, templateId } = req.body;
+    const downloadState = getPdfDownloadState(req.user);
+    const canAccessPremium =
+      hasActivePaidAccess(req.user) || downloadState.canDownloadPdf;
 
     if (req.user.emailVerified !== true) {
       return res.status(403).json({
@@ -35,7 +40,9 @@ router.post("/", requireAuth, async (req, res) => {
       return res.json({
         success: true,
         message: "Review already submitted",
-        canAccessPremium: true,
+        canAccessPremium,
+        canDownloadPdf: downloadState.canDownloadPdf,
+        paymentRequired: downloadState.paymentRequired,
         reviewStatus: existingReview.status,
       });
     }
@@ -53,7 +60,9 @@ router.post("/", requireAuth, async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Review submitted for approval",
-      canAccessPremium: true,
+      canAccessPremium,
+      canDownloadPdf: downloadState.canDownloadPdf,
+      paymentRequired: downloadState.paymentRequired,
       reviewStatus: review.status,
     });
   } catch (err) {
@@ -73,12 +82,18 @@ router.get("/status", requireAuth, async (req, res) => {
     const review = await Review.findOne({ userId: req.user._id }).select(
       "status createdAt updatedAt"
     );
+    const downloadState = getPdfDownloadState(req.user);
+    const canAccessPremium =
+      hasActivePaidAccess(req.user) || downloadState.canDownloadPdf;
 
     res.json({
       success: true,
       hasSubmittedReview: Boolean(review),
-      canAccessPremium: reviewAllowsAccess(review),
+      canAccessPremium,
+      canDownloadPdf: downloadState.canDownloadPdf,
+      paymentRequired: downloadState.paymentRequired,
       reviewStatus: review?.status || null,
+      hasReviewAccess: reviewAllowsAccess(review),
     });
   } catch (err) {
     console.error("Review status error:", err.message);
