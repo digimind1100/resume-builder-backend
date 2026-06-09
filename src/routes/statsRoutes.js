@@ -2,7 +2,10 @@ const express = require("express");
 const Stats = require("../models/Stats");
 const Review = require("../models/Review");
 const requireAuth = require("../middleware/auth");
-const { getPdfDownloadState } = require("../utils/access");
+const {
+  getCoverLetterState,
+  getPdfDownloadState,
+} = require("../utils/access");
 
 const router = express.Router();
 
@@ -159,6 +162,92 @@ router.post("/download", requireAuth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to track download",
+    });
+  }
+});
+
+router.get("/cover-letter/access", requireAuth, async (req, res) => {
+  try {
+    const coverLetterState = getCoverLetterState(req.user);
+
+    res.json({
+      success: true,
+      emailVerified: req.user.emailVerified === true,
+      canGenerateCoverLetter:
+        req.user.emailVerified === true &&
+        coverLetterState.canGenerateCoverLetter,
+      paymentRequired:
+        req.user.emailVerified === true && coverLetterState.paymentRequired,
+      coverLetterGenerateCount: coverLetterState.coverLetterGenerateCount,
+      remainingFreeCoverLetters: coverLetterState.remainingFreeCoverLetters,
+      hasPaidAccess: coverLetterState.hasPaidAccess,
+      accessUntil: req.user.accessUntil,
+    });
+  } catch (err) {
+    console.error("Cover letter access error:", err.message);
+    res.status(500).json({
+      success: false,
+      message: "Failed to check cover letter access",
+    });
+  }
+});
+
+router.post("/cover-letter/generate", requireAuth, async (req, res) => {
+  try {
+    if (req.user.emailVerified !== true) {
+      return res.status(403).json({
+        success: false,
+        message: "Please verify your email before generating a cover letter",
+      });
+    }
+
+    const now = new Date();
+    const coverLetterState = getCoverLetterState(req.user, now);
+
+    if (coverLetterState.paymentRequired) {
+      return res.status(402).json({
+        success: false,
+        paymentRequired: true,
+        canGenerateCoverLetter: false,
+        userId: req.user._id,
+        email: req.user.email,
+        message:
+          "Free cover letter generation already used. Please upgrade to continue.",
+        coverLetterGenerateCount:
+          coverLetterState.coverLetterGenerateCount,
+        remainingFreeCoverLetters: 0,
+        accessUntil: req.user.accessUntil,
+      });
+    }
+
+    req.user.coverLetterGenerateCount =
+      coverLetterState.coverLetterGenerateCount + 1;
+    req.user.lastCoverLetterGeneratedAt = now;
+    if (!req.user.firstCoverLetterGeneratedAt) {
+      req.user.firstCoverLetterGeneratedAt = now;
+    }
+    await req.user.save();
+
+    const updatedCoverLetterState = getCoverLetterState(req.user, now);
+
+    res.json({
+      success: true,
+      paymentRequired: false,
+      canGenerateCoverLetter:
+        updatedCoverLetterState.canGenerateCoverLetter,
+      userId: req.user._id,
+      email: req.user.email,
+      coverLetterGenerateCount:
+        updatedCoverLetterState.coverLetterGenerateCount,
+      remainingFreeCoverLetters:
+        updatedCoverLetterState.remainingFreeCoverLetters,
+      accessUntil: req.user.accessUntil,
+    });
+  } catch (err) {
+    console.error("Cover letter generate usage error:", err.message);
+    res.status(500).json({
+      success: false,
+      message: "Failed to mark cover letter generation",
     });
   }
 });

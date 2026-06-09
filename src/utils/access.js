@@ -22,7 +22,27 @@ function getPdfDownloadState(user, now = new Date()) {
   };
 }
 
+function getCoverLetterState(user, now = new Date()) {
+  const coverLetterGenerateCount = Math.max(
+    0,
+    Number(user?.coverLetterGenerateCount) || 0
+  );
+  const hasPaidAccess = hasActivePaidAccess(user, now);
+  const freeCoverLetterUsed = coverLetterGenerateCount >= 1;
+  const canGenerateCoverLetter = hasPaidAccess || !freeCoverLetterUsed;
+
+  return {
+    coverLetterGenerateCount,
+    freeCoverLetterUsed,
+    remainingFreeCoverLetters: freeCoverLetterUsed ? 0 : 1,
+    hasPaidAccess,
+    canGenerateCoverLetter,
+    paymentRequired: !canGenerateCoverLetter,
+  };
+}
+
 module.exports = {
   hasActivePaidAccess,
   getPdfDownloadState,
+  getCoverLetterState,
 };

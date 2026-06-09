@@ -5,7 +5,11 @@ const { requireAdmin } = require("../middleware/auth");
 const Payment = require("../models/payment.cjs");
 const Review = require("../models/Review");
 const { activateMonthlyPro } = require("../utils/activatePro");
-const { getPdfDownloadState, hasActivePaidAccess } = require("../utils/access");
+const {
+  getCoverLetterState,
+  getPdfDownloadState,
+  hasActivePaidAccess,
+} = require("../utils/access");
 
 const router = express.Router();
 
@@ -68,7 +72,7 @@ router.post("/submit", requireAuth, async (req, res) => {
 router.get("/check", requireAuth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select(
-      "isPaid plan accessUntil pdfDownloadCount firstPdfDownloadedAt lastPdfDownloadedAt"
+      "isPaid plan accessUntil pdfDownloadCount firstPdfDownloadedAt lastPdfDownloadedAt coverLetterGenerateCount firstCoverLetterGeneratedAt lastCoverLetterGeneratedAt"
     );
 
     const review = await Review.findOne({ userId: req.user._id }).select(
@@ -77,6 +81,7 @@ router.get("/check", requireAuth, async (req, res) => {
     const hasReviewAccess = ["pending", "approved"].includes(review?.status);
     const hasPaidAccess = hasActivePaidAccess(user);
     const downloadState = getPdfDownloadState(user);
+    const coverLetterState = getCoverLetterState(user);
 
     return res.json({
       success: true,
@@ -87,6 +92,10 @@ router.get("/check", requireAuth, async (req, res) => {
       paymentRequired: downloadState.paymentRequired,
       pdfDownloadCount: downloadState.pdfDownloadCount,
       remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
+      canGenerateCoverLetter: coverLetterState.canGenerateCoverLetter,
+      coverLetterPaymentRequired: coverLetterState.paymentRequired,
+      coverLetterGenerateCount: coverLetterState.coverLetterGenerateCount,
+      remainingFreeCoverLetters: coverLetterState.remainingFreeCoverLetters,
       hasSubmittedReview: Boolean(review),
       reviewStatus: review?.status || null,
       hasReviewAccess,

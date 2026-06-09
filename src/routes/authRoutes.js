@@ -7,6 +7,7 @@ const Review = require("../models/Review");
 const requireAuth = require("../middleware/auth");
 const sendVerificationEmail = require("../utils/sendVerificationEmail");
 const {
+  getCoverLetterState,
   getPdfDownloadState,
   hasActivePaidAccess,
 } = require("../utils/access");
@@ -36,6 +37,7 @@ async function getReviewGate(userId) {
 function buildAuthUser(user, reviewGate) {
   const hasPaidAccess = hasActivePaidAccess(user);
   const downloadState = getPdfDownloadState(user);
+  const coverLetterState = getCoverLetterState(user);
 
   return {
     id: user._id,
@@ -50,6 +52,10 @@ function buildAuthUser(user, reviewGate) {
     paymentRequired: downloadState.paymentRequired,
     pdfDownloadCount: downloadState.pdfDownloadCount,
     remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
+    canGenerateCoverLetter: coverLetterState.canGenerateCoverLetter,
+    coverLetterPaymentRequired: coverLetterState.paymentRequired,
+    coverLetterGenerateCount: coverLetterState.coverLetterGenerateCount,
+    remainingFreeCoverLetters: coverLetterState.remainingFreeCoverLetters,
     hasSubmittedReview: reviewGate.hasSubmittedReview,
     reviewStatus: reviewGate.reviewStatus,
     hasReviewAccess: reviewGate.hasReviewAccess,

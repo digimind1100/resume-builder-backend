@@ -87,6 +87,22 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    coverLetterGenerateCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    firstCoverLetterGeneratedAt: {
+      type: Date,
+      default: null,
+    },
+
+    lastCoverLetterGeneratedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );
