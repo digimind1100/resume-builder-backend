@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Review = require("../models/Review");
 const requireAuth = require("../middleware/auth");
-const { getPdfDownloadState, hasActivePaidAccess } = require("../utils/access");
+const { getPdfDownloadState } = require("../utils/access");
 
 function reviewAllowsAccess(review) {
   return ["pending", "approved"].includes(review?.status);
@@ -17,8 +17,6 @@ router.post("/", requireAuth, async (req, res) => {
   try {
     const { name, rating, comment, templateId } = req.body;
     const downloadState = getPdfDownloadState(req.user);
-    const canAccessPremium =
-      hasActivePaidAccess(req.user) || downloadState.canDownloadPdf;
 
     if (req.user.emailVerified !== true) {
       return res.status(403).json({
@@ -40,7 +38,7 @@ router.post("/", requireAuth, async (req, res) => {
       return res.json({
         success: true,
         message: "Review already submitted",
-        canAccessPremium,
+        canAccessPremium: downloadState.hasPaidAccess,
         canDownloadPdf: downloadState.canDownloadPdf,
         paymentRequired: downloadState.paymentRequired,
         reviewStatus: existingReview.status,
@@ -60,7 +58,7 @@ router.post("/", requireAuth, async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Review submitted for approval",
-      canAccessPremium,
+      canAccessPremium: downloadState.hasPaidAccess,
       canDownloadPdf: downloadState.canDownloadPdf,
       paymentRequired: downloadState.paymentRequired,
       reviewStatus: review.status,
@@ -83,13 +81,11 @@ router.get("/status", requireAuth, async (req, res) => {
       "status createdAt updatedAt"
     );
     const downloadState = getPdfDownloadState(req.user);
-    const canAccessPremium =
-      hasActivePaidAccess(req.user) || downloadState.canDownloadPdf;
 
     res.json({
       success: true,
       hasSubmittedReview: Boolean(review),
-      canAccessPremium,
+      canAccessPremium: downloadState.hasPaidAccess,
       canDownloadPdf: downloadState.canDownloadPdf,
       paymentRequired: downloadState.paymentRequired,
       reviewStatus: review?.status || null,

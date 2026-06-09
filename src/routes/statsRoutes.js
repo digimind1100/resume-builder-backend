@@ -111,6 +111,8 @@ router.post("/download", requireAuth, async (req, res) => {
         success: false,
         paymentRequired: true,
         canDownloadPdf: false,
+        userId: req.user._id,
+        email: req.user.email,
         message: "Free PDF download already used. Please upgrade to continue downloading.",
         pdfDownloadCount: downloadState.pdfDownloadCount,
         remainingFreePdfDownloads: 0,
@@ -139,6 +141,8 @@ router.post("/download", requireAuth, async (req, res) => {
       success: true,
       paymentRequired: false,
       canDownloadPdf: updatedDownloadState.canDownloadPdf,
+      userId: req.user._id,
+      email: req.user.email,
       pdfDownloadCount: updatedDownloadState.pdfDownloadCount,
       remainingFreePdfDownloads:
         updatedDownloadState.remainingFreePdfDownloads,

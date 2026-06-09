@@ -36,7 +36,6 @@ async function getReviewGate(userId) {
 function buildAuthUser(user, reviewGate) {
   const hasPaidAccess = hasActivePaidAccess(user);
   const downloadState = getPdfDownloadState(user);
-  const canAccessPremium = hasPaidAccess || downloadState.canDownloadPdf;
 
   return {
     id: user._id,
@@ -45,7 +44,7 @@ function buildAuthUser(user, reviewGate) {
     emailVerified: user.emailVerified === true,
     role: user.role,
     isPaid: hasPaidAccess,
-    canAccessPremium,
+    canAccessPremium: hasPaidAccess,
     hasPaidAccess,
     canDownloadPdf: downloadState.canDownloadPdf,
     paymentRequired: downloadState.paymentRequired,

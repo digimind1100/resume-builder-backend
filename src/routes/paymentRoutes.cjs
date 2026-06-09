@@ -77,12 +77,11 @@ router.get("/check", requireAuth, async (req, res) => {
     const hasReviewAccess = ["pending", "approved"].includes(review?.status);
     const hasPaidAccess = hasActivePaidAccess(user);
     const downloadState = getPdfDownloadState(user);
-    const canAccessPremium = hasPaidAccess || downloadState.canDownloadPdf;
 
     return res.json({
       success: true,
       isPaid: hasPaidAccess,
-      canAccessPremium,
+      canAccessPremium: hasPaidAccess,
       hasPaidAccess,
       canDownloadPdf: downloadState.canDownloadPdf,
       paymentRequired: downloadState.paymentRequired,
