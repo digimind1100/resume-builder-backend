@@ -5,9 +5,21 @@ const requireAuth = require("../middleware/auth");
 
 const router = express.Router();
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+let openaiClient;
+
+function getOpenAIClient() {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error("OPENAI_API_KEY is not configured on the server");
+  }
+
+  if (!openaiClient) {
+    openaiClient = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+    });
+  }
+
+  return openaiClient;
+}
 
 function normalizeCoverLetter(text, yourName, greeting) {
   const expectedGreeting = greeting || "Dear Hiring Manager,";
@@ -39,6 +51,8 @@ function normalizeCoverLetter(text, yourName, greeting) {
 
 router.get("/test", async (req, res) => {
   try {
+    const openai = getOpenAIClient();
+
     const result = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [{ role: "user", content: "Say hello in one word" }],
@@ -66,6 +80,8 @@ router.post("/suggest", async (req, res) => {
       type === "work"
         ? `List 10 professional work experience bullet points for a ${jobTitle}.`
         : `List 10 professional skills for a ${jobTitle}.`;
+
+    const openai = getOpenAIClient();
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
@@ -140,6 +156,8 @@ ${yourName}
 - Use a polished, concise, job-application tone.
 - Do not include markdown.
     `.trim();
+
+    const openai = getOpenAIClient();
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
