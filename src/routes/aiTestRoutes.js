@@ -9,6 +9,34 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+function normalizeCoverLetter(text, yourName, greeting) {
+  const expectedGreeting = greeting || "Dear Hiring Manager,";
+  const lines = String(text || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd());
+
+  const greetingIndex = lines.findIndex((line) => /^dear\b/i.test(line.trim()));
+  const letterLines = greetingIndex >= 0 ? lines.slice(greetingIndex) : lines;
+
+  let cleaned = letterLines
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  if (!/^dear\b/i.test(cleaned)) {
+    cleaned = `${expectedGreeting}\n\n${cleaned}`;
+  }
+
+  const closingMatch = cleaned.match(/\n\s*sincerely,?\s*\n?/i);
+  if (closingMatch) {
+    cleaned = cleaned.slice(0, closingMatch.index).trim();
+  }
+
+  return `${cleaned}\n\nSincerely,\n${yourName}`.trim();
+}
+
 router.get("/test", async (req, res) => {
   try {
     const result = await openai.chat.completions.create({
@@ -101,7 +129,16 @@ Self introduction: ${selfIntro || "Not provided"}
 Skills: ${skillsInput || "Not provided"}
 Experience: ${experienceInput || "Not provided"}
 
-Use a polished, concise, job-application tone. Do not include markdown.
+Formatting rules:
+- Start the letter with exactly this greeting on the first line: ${startGreeting || "Dear Hiring Manager,"}
+- Do not include sender address, recipient address, company address, city/state/zip, phone, email, date, or placeholder contact blocks.
+- Do not include a hiring manager name or company mailing block before the greeting.
+- End with exactly:
+Sincerely,
+${yourName}
+- The applicant name must be directly below "Sincerely," with no blank line between them.
+- Use a polished, concise, job-application tone.
+- Do not include markdown.
     `.trim();
 
     const completion = await openai.chat.completions.create({
@@ -110,7 +147,11 @@ Use a polished, concise, job-application tone. Do not include markdown.
       temperature: 0.7,
     });
 
-    const coverLetter = completion.choices[0]?.message?.content?.trim();
+    const coverLetter = normalizeCoverLetter(
+      completion.choices[0]?.message?.content,
+      yourName,
+      startGreeting || "Dear Hiring Manager,"
+    );
 
     if (!coverLetter) {
       return res.status(500).json({
