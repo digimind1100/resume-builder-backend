@@ -2,6 +2,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
+const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
 const Review = require("../models/Review");
 const requireAuth = require("../middleware/auth");
@@ -13,6 +14,7 @@ const {
 } = require("../utils/access");
 
 const router = express.Router();
+const googleClient = new OAuth2Client();
 
 function signToken(user) {
   return jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
@@ -43,6 +45,7 @@ function buildAuthUser(user, reviewGate) {
     id: user._id,
     fullName: user.fullName,
     email: user.email,
+    picture: user.picture || null,
     emailVerified: user.emailVerified === true,
     role: user.role,
     isPaid: hasPaidAccess,
@@ -80,6 +83,27 @@ async function saveAndSendVerificationCode(user) {
 
 function isEmailConfigError(err) {
   return err?.code === "EMAIL_CONFIG_MISSING";
+}
+
+async function verifyGoogleCredential(credential) {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+
+  if (!clientId) {
+    const err = new Error("GOOGLE_CLIENT_ID is missing");
+    err.code = "GOOGLE_CONFIG_MISSING";
+    throw err;
+  }
+
+  const ticket = await googleClient.verifyIdToken({
+    idToken: credential,
+    audience: clientId,
+  });
+
+  return ticket.getPayload();
+}
+
+function getGoogleDisplayName(profile) {
+  return profile.name || profile.given_name || profile.email?.split("@")[0];
 }
 
 /*
@@ -275,6 +299,117 @@ router.post("/login", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Login failed",
+    });
+  }
+});
+
+/*
+ * POST /api/auth/google
+ */
+router.post("/google", async (req, res) => {
+  try {
+    const { credential, mode } = req.body;
+
+    if (!credential || !["signup", "login"].includes(mode)) {
+      return res.status(400).json({
+        success: false,
+        message: "Google credential and valid mode are required",
+      });
+    }
+
+    const profile = await verifyGoogleCredential(credential);
+    const email = profile?.email?.toLowerCase();
+    const fullName = getGoogleDisplayName(profile);
+
+    if (!email || !profile?.sub || !fullName) {
+      return res.status(400).json({
+        success: false,
+        message: "Google profile is missing required fields",
+      });
+    }
+
+    if (profile.email_verified !== true) {
+      return res.status(400).json({
+        success: false,
+        message: "Google email is not verified",
+      });
+    }
+
+    let user = await User.findOne({ email });
+    let created = false;
+
+    if (user) {
+      let shouldSave = false;
+
+      if (user.emailVerified !== true) {
+        user.emailVerified = true;
+        user.emailVerificationCodeHash = null;
+        user.emailVerificationExpiresAt = null;
+        shouldSave = true;
+      }
+
+      if (!user.googleId) {
+        user.googleId = profile.sub;
+        shouldSave = true;
+      }
+
+      if (profile.picture && user.picture !== profile.picture) {
+        user.picture = profile.picture;
+        shouldSave = true;
+      }
+
+      if (shouldSave) {
+        await user.save();
+      }
+    } else {
+      const passwordHash = await bcrypt.hash(
+        `${profile.sub}:${crypto.randomBytes(32).toString("hex")}`,
+        10
+      );
+
+      user = await User.create({
+        fullName,
+        email,
+        passwordHash,
+        emailVerified: true,
+        emailVerificationCodeHash: null,
+        emailVerificationExpiresAt: null,
+        authProvider: "google",
+        googleId: profile.sub,
+        picture: profile.picture || null,
+      });
+      created = true;
+    }
+
+    const reviewGate = created
+      ? {
+          hasSubmittedReview: false,
+          reviewStatus: null,
+          hasReviewAccess: false,
+        }
+      : await getReviewGate(user._id);
+
+    return res.status(created ? 201 : 200).json({
+      success: true,
+      token: signToken(user),
+      user: buildAuthUser(user, reviewGate),
+      message: created
+        ? "Google signup successful"
+        : "Google login successful",
+    });
+  } catch (err) {
+    console.error("Google auth error:", err);
+
+    if (err.code === "GOOGLE_CONFIG_MISSING") {
+      return res.status(500).json({
+        success: false,
+        message: "Google authentication is not configured",
+      });
+    }
+
+    return res.status(401).json({
+      success: false,
+      message: "Invalid Google credential",
     });
   }
 });

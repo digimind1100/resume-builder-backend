@@ -25,6 +25,23 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    authProvider: {
+      type: String,
+      enum: ["email", "google"],
+      default: "email",
+    },
+
+    googleId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+
+    picture: {
+      type: String,
+      default: null,
+    },
+
     emailVerificationCodeHash: {
       type: String,
       default: null,
