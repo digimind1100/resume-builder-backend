@@ -4,9 +4,19 @@ const Review = require("../models/Review");
 
 async function updateReviewStatus(req, res, status) {
   try {
+    const update = { status };
+
+    if (status === "approved") {
+      update.showOnHome = req.body.showOnHome === true;
+    }
+
+    if (status === "rejected") {
+      update.showOnHome = false;
+    }
+
     const review = await Review.findByIdAndUpdate(
       req.params.id,
-      { $set: { status } },
+      { $set: update },
       { new: true }
     );
 

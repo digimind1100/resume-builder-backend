@@ -8,6 +8,8 @@ function reviewAllowsAccess(review) {
   return ["pending", "approved"].includes(review?.status);
 }
 
+const MIN_REVIEW_LENGTH = 50;
+
 /*
  * USER: submit review.
  * Review submission requires verified email. PDF download access is enforced
@@ -17,6 +19,7 @@ router.post("/", requireAuth, async (req, res) => {
   try {
     const { name, rating, comment, templateId } = req.body;
     const downloadState = getPdfDownloadState(req.user);
+    const cleanComment = typeof comment === "string" ? comment.trim() : "";
 
     if (req.user.emailVerified !== true) {
       return res.status(403).json({
@@ -29,6 +32,13 @@ router.post("/", requireAuth, async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Rating required",
+      });
+    }
+
+    if (cleanComment.length < MIN_REVIEW_LENGTH) {
+      return res.status(400).json({
+        success: false,
+        message: `Please write at least ${MIN_REVIEW_LENGTH} characters about your experience`,
       });
     }
 
@@ -49,9 +59,10 @@ router.post("/", requireAuth, async (req, res) => {
 
     review.name = name || req.user.fullName || "Anonymous";
     review.rating = rating;
-    review.comment = comment || "No comment";
+    review.comment = cleanComment;
     review.templateId = templateId || "general";
     review.status = "pending";
+    review.showOnHome = false;
 
     await review.save();
 
@@ -105,9 +116,21 @@ router.get("/status", requireAuth, async (req, res) => {
  */
 router.get("/", async (req, res) => {
   try {
-    const reviews = await Review.find({ status: "approved" }).sort({
-      createdAt: -1,
-    });
+    const { status = "approved", showOnHome, limit } = req.query;
+    const filter = { status };
+
+    if (showOnHome === "true") {
+      filter.showOnHome = true;
+    }
+
+    const query = Review.find(filter).sort({ createdAt: -1 });
+    const parsedLimit = Number.parseInt(limit, 10);
+
+    if (Number.isInteger(parsedLimit) && parsedLimit > 0) {
+      query.limit(Math.min(parsedLimit, 100));
+    }
+
+    const reviews = await query;
 
     res.json(reviews);
   } catch (err) {

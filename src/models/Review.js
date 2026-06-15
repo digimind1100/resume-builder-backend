@@ -40,6 +40,12 @@ const reviewSchema = new mongoose.Schema(
       default: "pending",
       index: true,
     },
+
+    showOnHome: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
   },
   { timestamps: true }
 );
