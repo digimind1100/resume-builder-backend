@@ -41,7 +41,15 @@ app.options("*", cors(corsOptions));
 /* ===============================
    🧠 MIDDLEWARE
 ================================ */
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, res, buf) => {
+      if (req.originalUrl === "/api/lemonsqueezy/webhook") {
+        req.rawBody = Buffer.from(buf);
+      }
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true }));
 app.use(requestContext);
 
@@ -77,6 +85,7 @@ app.use("/api/stats", require("./routes/statsRoutes"));
    💳 PAYMENT ROUTES
 ================================ */
 app.use("/api/payments", require("./routes/paymentRoutes.cjs"));
+app.use("/api/lemonsqueezy", require("./routes/lemonSqueezyRoutes"));
 
 /* ===============================
    🎟 PROMO ROUTES (optional)

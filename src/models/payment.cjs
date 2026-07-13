@@ -22,7 +22,14 @@ const paymentSchema = new mongoose.Schema(
     // PAYMENT TYPE
     method: {
       type: String,
-      enum: ["easypaisa", "jazzcash", "sadapay", "promo", "fake"],
+      enum: [
+        "easypaisa",
+        "jazzcash",
+        "sadapay",
+        "promo",
+        "fake",
+        "lemonsqueezy",
+      ],
       required: true,
     },
 
