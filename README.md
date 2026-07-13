@@ -31,3 +31,26 @@ https://<backend-host>/api/lemonsqueezy/webhook
 ```
 
 Subscribe to the `order_created` event. Premium access is unlocked only by a verified webhook with a paid order matching the expected amount, currency, product, variant, and checkout custom user data.
+
+## Admin analytics
+
+Admins can load the owner metrics with:
+
+```http
+GET /api/admin/analytics
+Authorization: Bearer <admin-jwt>
+```
+
+After a cover-letter PDF or Word file is successfully created in the browser,
+the frontend should record that download with:
+
+```http
+POST /api/stats/cover-letter/download
+Authorization: Bearer <jwt>
+Content-Type: application/json
+
+{ "format": "pdf" }
+```
+
+Use `word` for Word downloads. `doc` and `docx` are also accepted and stored as
+`word`.

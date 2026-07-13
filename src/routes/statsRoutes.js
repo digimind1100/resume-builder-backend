@@ -274,6 +274,66 @@ router.post("/cover-letter/generate", requireAuth, async (req, res) => {
   }
 });
 
+router.post("/cover-letter/download", requireAuth, async (req, res) => {
+  try {
+    const format = String(req.body?.format || "").trim().toLowerCase();
+
+    if (!req.user.emailVerified) {
+      return res.status(403).json({
+        success: false,
+        message: "Please verify your email before downloading a cover letter",
+      });
+    }
+
+    if (!['pdf', 'word', 'doc', 'docx'].includes(format)) {
+      return res.status(400).json({
+        success: false,
+        message: "Cover letter format must be pdf or word",
+      });
+    }
+
+    const normalizedFormat = format === "pdf" ? "pdf" : "word";
+    const countField =
+      normalizedFormat === "pdf"
+        ? "coverLetterPdfDownloadCount"
+        : "coverLetterWordDownloadCount";
+    const now = new Date();
+    const update = {
+      $inc: { [countField]: 1 },
+      $set: { lastCoverLetterDownloadedAt: now },
+    };
+
+    if (!req.user.firstCoverLetterDownloadedAt) {
+      update.$set.firstCoverLetterDownloadedAt = now;
+    }
+
+    await req.user.updateOne(update);
+
+    const pdfDownloads =
+      Number(req.user.coverLetterPdfDownloadCount || 0) +
+      (normalizedFormat === "pdf" ? 1 : 0);
+    const wordDownloads =
+      Number(req.user.coverLetterWordDownloadCount || 0) +
+      (normalizedFormat === "word" ? 1 : 0);
+
+    return res.json({
+      success: true,
+      format: normalizedFormat,
+      coverLetterDownloads: {
+        total: pdfDownloads + wordDownloads,
+        pdf: pdfDownloads,
+        word: wordDownloads,
+      },
+    });
+  } catch (err) {
+    console.error("Cover letter download tracking error:", err.message);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to track cover letter download",
+    });
+  }
+});
+
 router.post("/ai-suggestion", async (req, res) => {
   try {
     const count = Math.max(1, Number(req.body?.count) || 1);

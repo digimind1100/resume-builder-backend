@@ -120,6 +120,44 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    coverLetterPdfDownloadCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    coverLetterWordDownloadCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    firstCoverLetterDownloadedAt: {
+      type: Date,
+      default: null,
+    },
+
+    lastCoverLetterDownloadedAt: {
+      type: Date,
+      default: null,
+    },
+
+    loginCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    firstLoginAt: {
+      type: Date,
+      default: null,
+    },
+
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

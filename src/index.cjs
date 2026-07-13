@@ -97,6 +97,12 @@ app.use("/api/promo", require("./routes/promoRoutes"));
 ================================ */
 app.use("/api/admin", require("./routes/adminPromoRoutes"));
 app.use(
+  "/api/admin/analytics",
+  require("./middleware/auth"),
+  require("./middleware/auth").requireAdmin,
+  require("./routes/adminAnalyticsRoutes")
+);
+app.use(
   "/api/admin/reviews",
   require("./middleware/auth"),
   require("./middleware/auth").requireAdmin,

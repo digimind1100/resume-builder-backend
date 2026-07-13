@@ -67,6 +67,20 @@ function buildAuthUser(user, reviewGate) {
   };
 }
 
+async function recordLogin(user) {
+  const now = new Date();
+  const update = {
+    $inc: { loginCount: 1 },
+    $set: { lastLoginAt: now },
+  };
+
+  if (!user.firstLoginAt) {
+    update.$set.firstLoginAt = now;
+  }
+
+  return User.findByIdAndUpdate(user._id, update, { new: true });
+}
+
 function generateVerificationCode() {
   return crypto.randomInt(100000, 1000000).toString();
 }
@@ -287,12 +301,13 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const reviewGate = await getReviewGate(user._id);
+    const loggedInUser = await recordLogin(user);
+    const reviewGate = await getReviewGate(loggedInUser._id);
 
     res.json({
       success: true,
-      token: signToken(user),
-      user: buildAuthUser(user, reviewGate),
+      token: signToken(loggedInUser),
+      user: buildAuthUser(loggedInUser, reviewGate),
     });
   } catch (err) {
     console.error("Login error:", err);
@@ -379,6 +394,10 @@ router.post("/google", async (req, res) => {
         picture: profile.picture || null,
       });
       created = true;
+    }
+
+    if (!created) {
+      user = await recordLogin(user);
     }
 
     const reviewGate = created
