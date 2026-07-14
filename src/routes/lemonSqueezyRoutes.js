@@ -12,19 +12,39 @@ const PREMIUM_AMOUNT_CENTS = 255;
 const PREMIUM_CURRENCY = "USD";
 const PREMIUM_DAYS = 30;
 
-function requireLemonConfig() {
-  const missing = [
+const CHECKOUT_ENV_KEYS = [
+  "LEMONSQUEEZY_API_KEY",
+  "LEMONSQUEEZY_STORE_ID",
+  "LEMONSQUEEZY_VARIANT_ID",
+  "FRONTEND_SUCCESS_URL",
+];
+
+const WEBHOOK_ENV_KEYS = [
+  "LEMONSQUEEZY_WEBHOOK_SECRET",
+  "LEMONSQUEEZY_PRODUCT_ID",
+  "LEMONSQUEEZY_VARIANT_ID",
+];
+
+function requireEnv(keys) {
+  const missing = keys.filter((key) => !process.env[key]);
+
+  if (missing.length > 0) {
+    const error = new Error(`Missing env vars: ${missing.join(", ")}`);
+    error.missingEnv = missing;
+    throw error;
+  }
+}
+
+function getDocumentedOptionalEnv() {
+  return [
     "LEMONSQUEEZY_API_KEY",
     "LEMONSQUEEZY_STORE_ID",
     "LEMONSQUEEZY_PRODUCT_ID",
     "LEMONSQUEEZY_VARIANT_ID",
+    "LEMONSQUEEZY_WEBHOOK_SECRET",
     "FRONTEND_SUCCESS_URL",
     "FRONTEND_CANCEL_URL",
   ].filter((key) => !process.env[key]);
-
-  if (missing.length > 0) {
-    throw new Error(`Missing Lemon Squeezy env vars: ${missing.join(", ")}`);
-  }
 }
 
 function addDays(date, days) {
@@ -155,7 +175,7 @@ async function createCheckout(user) {
 
 router.post("/create-checkout", requireAuth, async (req, res) => {
   try {
-    requireLemonConfig();
+    requireEnv(CHECKOUT_ENV_KEYS);
 
     const checkout = await createCheckout(req.user);
     const checkoutUrl = checkout?.data?.attributes?.url;
@@ -187,6 +207,18 @@ router.post("/create-checkout", requireAuth, async (req, res) => {
       data: checkout.data,
     });
   } catch (err) {
+    if (err.missingEnv) {
+      console.error("Lemon Squeezy checkout configuration missing:", {
+        missingEnv: err.missingEnv,
+        alsoUnset: getDocumentedOptionalEnv(),
+      });
+      return res.status(503).json({
+        success: false,
+        message: "Payment checkout is not configured",
+        missingEnv: err.missingEnv,
+      });
+    }
+
     console.error("Lemon Squeezy checkout creation failed:", err.message);
     return res.status(500).json({
       success: false,
@@ -202,7 +234,7 @@ router.post("/webhook", async (req, res) => {
       return res.status(400).send("Invalid signature");
     }
 
-    requireLemonConfig();
+    requireEnv(WEBHOOK_ENV_KEYS);
 
     const order = getOrderValidation(req.body);
 
