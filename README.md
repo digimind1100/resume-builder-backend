@@ -32,6 +32,29 @@ https://<backend-host>/api/lemonsqueezy/webhook
 
 Subscribe to the `order_created` event. Premium access is unlocked only by a verified webhook with a paid order matching the expected amount, currency, product, variant, and checkout custom user data.
 
+## Easypaisa payments
+
+Set the Easypaisa IPN / callback URL in the merchant dashboard to:
+
+```text
+https://<backend-host>/api/payments/easypaisa/webhook
+```
+
+The alias below is also available if the dashboard labels the field as a callback URL:
+
+```text
+https://<backend-host>/api/payments/easypaisa/callback
+```
+
+Configure a shared callback token:
+
+```env
+EASYPAISA_WEBHOOK_TOKEN=
+EASYPAISA_PREMIUM_AMOUNT=
+```
+
+Send the token as `X-Easypaisa-Token`, `X-Webhook-Token`, or a `?token=` query parameter. A successful callback with a paid/success/completed status, or response code `000`, `00`, or `0`, activates monthly Pro access immediately. The callback must include a transaction reference and either a `userId` field/custom metadata value or a transaction reference that matches an existing pending Easypaisa payment.
+
 ## Admin analytics
 
 Admins can load the owner metrics with:

@@ -9,6 +9,7 @@ function reviewAllowsAccess(review) {
 }
 
 const MIN_REVIEW_LENGTH = 50;
+const ALLOWED_REVIEW_GENDERS = new Set(["male", "female"]);
 
 /*
  * USER: submit review.
@@ -17,9 +18,14 @@ const MIN_REVIEW_LENGTH = 50;
  */
 router.post("/", requireAuth, async (req, res) => {
   try {
-    const { name, rating, comment, templateId } = req.body;
+    const { name, rating, comment, templateId, gender, showPhoto } = req.body;
     const downloadState = getPdfDownloadState(req.user);
     const cleanComment = typeof comment === "string" ? comment.trim() : "";
+    const cleanGender =
+      typeof gender === "string" && ALLOWED_REVIEW_GENDERS.has(gender.toLowerCase())
+        ? gender.toLowerCase()
+        : "";
+    const shouldShowPhoto = showPhoto === true && Boolean(req.user.picture);
 
     if (req.user.emailVerified !== true) {
       return res.status(403).json({
@@ -60,6 +66,9 @@ router.post("/", requireAuth, async (req, res) => {
     review.name = name || req.user.fullName || "Anonymous";
     review.rating = rating;
     review.comment = cleanComment;
+    review.gender = cleanGender;
+    review.showPhoto = shouldShowPhoto;
+    review.photoUrl = shouldShowPhoto ? req.user.picture : null;
     review.templateId = templateId || "general";
     review.status = "pending";
     review.showOnHome = false;

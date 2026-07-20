@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const User = require("../models/User"); // assume User model already CommonJS
 const requireAuth = require("../middleware/auth");
 const { requireAdmin } = require("../middleware/auth");
@@ -12,6 +13,229 @@ const {
 } = require("../utils/access");
 
 const router = express.Router();
+
+const EASYPAISA_SUCCESS_STATUSES = new Set([
+  "paid",
+  "success",
+  "successful",
+  "complete",
+  "completed",
+  "approved",
+]);
+
+const EASYPAISA_SUCCESS_CODES = new Set(["000", "00", "0"]);
+
+function firstPresent(...values) {
+  return values.find((value) => value !== undefined && value !== null && value !== "");
+}
+
+function normalizeStatus(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function parseWebhookAmount(value) {
+  const numericValue = Number(String(value || "").replace(/,/g, ""));
+  return Number.isFinite(numericValue) ? numericValue : null;
+}
+
+function verifyEasypaisaWebhook(req) {
+  const token = process.env.EASYPAISA_WEBHOOK_TOKEN;
+
+  if (!token) {
+    return true;
+  }
+
+  const received =
+    req.get("X-Easypaisa-Token") ||
+    req.get("X-Webhook-Token") ||
+    req.query.token;
+
+  return received === token;
+}
+
+function getEasypaisaNotification(body = {}) {
+  const metadata = body.metadata || body.meta || body.customData || body.custom_data || {};
+  const status = normalizeStatus(
+    firstPresent(
+      body.status,
+      body.paymentStatus,
+      body.transactionStatus,
+      body.orderStatus,
+      body.pp_ResponseMessage
+    )
+  );
+  const responseCode = String(
+    firstPresent(body.responseCode, body.transactionCode, body.pp_ResponseCode, "")
+  ).trim();
+  const transactionId = String(
+    firstPresent(
+      body.transactionId,
+      body.transaction_id,
+      body.transactionRef,
+      body.transactionReference,
+      body.orderRefNumber,
+      body.orderId,
+      body.order_id,
+      body.txnRefNo,
+      body.pp_TxnRefNo
+    ) || ""
+  ).trim();
+  const userId = String(
+    firstPresent(
+      body.userId,
+      body.user_id,
+      body.customerId,
+      body.customer_id,
+      metadata.userId,
+      metadata.user_id,
+      metadata.user
+    ) || ""
+  ).trim();
+  const amount = parseWebhookAmount(
+    firstPresent(body.amount, body.transactionAmount, body.paidAmount, body.pp_Amount)
+  );
+
+  return {
+    transactionId,
+    userId,
+    amount,
+    status,
+    responseCode,
+    isPaid:
+      EASYPAISA_SUCCESS_STATUSES.has(status) ||
+      EASYPAISA_SUCCESS_CODES.has(responseCode),
+  };
+}
+
+async function findOrCreateEasypaisaPayment(notification) {
+  let payment = await Payment.findOne({
+    method: "easypaisa",
+    transactionId: notification.transactionId,
+  });
+
+  if (payment) {
+    return payment;
+  }
+
+  if (
+    !notification.userId ||
+    !mongoose.Types.ObjectId.isValid(notification.userId)
+  ) {
+    return null;
+  }
+
+  try {
+    return await Payment.create({
+      userId: notification.userId,
+      amount:
+        notification.amount ??
+        Number(process.env.EASYPAISA_PREMIUM_AMOUNT || 0),
+      method: "easypaisa",
+      transactionId: notification.transactionId,
+      status: "pending",
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      return Payment.findOne({
+        method: "easypaisa",
+        transactionId: notification.transactionId,
+      });
+    }
+    throw err;
+  }
+}
+
+async function handleEasypaisaWebhook(req, res) {
+  try {
+    if (!verifyEasypaisaWebhook(req)) {
+      console.error("Easypaisa webhook token verification failed");
+      return res.status(401).json({ success: false, message: "Invalid webhook token" });
+    }
+
+    const notification = getEasypaisaNotification(req.body);
+
+    if (!notification.transactionId) {
+      console.error("Easypaisa webhook missing transaction id", req.body);
+      return res.status(400).json({
+        success: false,
+        message: "Missing transaction id",
+      });
+    }
+
+    const payment = await findOrCreateEasypaisaPayment(notification);
+
+    if (!notification.isPaid) {
+      if (payment && payment.status === "pending") {
+        payment.status = "rejected";
+        await payment.save();
+      }
+
+      console.log("Easypaisa webhook ignored unpaid status", {
+        transactionId: notification.transactionId,
+        status: notification.status,
+        responseCode: notification.responseCode,
+      });
+      return res.status(200).json({ success: true, message: "Payment not completed" });
+    }
+
+    if (!payment) {
+      console.error("Easypaisa webhook could not be linked to a user", {
+        transactionId: notification.transactionId,
+        hasUserId: Boolean(notification.userId),
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Payment received but user was not found",
+      });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(payment.userId)) {
+      console.error("Easypaisa webhook invalid payment user id", {
+        transactionId: notification.transactionId,
+        userId: payment.userId,
+      });
+      return res.status(200).json({ success: true, message: "Invalid user" });
+    }
+
+    const user = await User.findById(payment.userId);
+    if (!user) {
+      console.error("Easypaisa webhook user not found", {
+        transactionId: notification.transactionId,
+        userId: payment.userId,
+      });
+      return res.status(200).json({ success: true, message: "User not found" });
+    }
+
+    if (payment.status !== "paid") {
+      await activateMonthlyPro(user);
+      payment.status = "paid";
+      if (notification.amount !== null) {
+        payment.amount = notification.amount;
+      }
+      await payment.save();
+    }
+
+    console.log("Easypaisa payment processed", {
+      userId: String(user._id),
+      paymentId: String(payment._id),
+      transactionId: notification.transactionId,
+      accessUntil: user.accessUntil,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment processed",
+      paymentId: payment._id,
+      accessUntil: user.accessUntil,
+    });
+  } catch (err) {
+    console.error("Easypaisa webhook processing failed:", err.message);
+    return res.status(500).json({
+      success: false,
+      message: "Webhook processing failed",
+    });
+  }
+}
 
 /**
  * =================================================
@@ -63,6 +287,9 @@ router.post("/submit", requireAuth, async (req, res) => {
     });
   }
 });
+
+router.post("/easypaisa/webhook", handleEasypaisaWebhook);
+router.post("/easypaisa/callback", handleEasypaisaWebhook);
 
 /**
  * =================================================

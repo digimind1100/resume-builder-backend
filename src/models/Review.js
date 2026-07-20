@@ -29,6 +29,23 @@ const reviewSchema = new mongoose.Schema(
       trim: true,
     },
 
+    gender: {
+      type: String,
+      enum: ["male", "female", ""],
+      default: "",
+    },
+
+    showPhoto: {
+      type: Boolean,
+      default: false,
+    },
+
+    photoUrl: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+
     templateId: {
       type: String,
       default: "general",
