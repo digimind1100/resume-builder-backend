@@ -177,11 +177,8 @@ ${yourName}
 const gemini = getGeminiClient();
 
 const response = await gemini.models.generateContent({
-  model: "gemini-2.5-flash-lite",
+  model: "gemini-3.1-flash-lite",
   contents: prompt,
-  config: {
-    temperature: 0.7,
-  },
 });
 
 const generatedText = response.text;
