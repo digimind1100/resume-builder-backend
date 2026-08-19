@@ -1,5 +1,6 @@
 const express = require("express");
 const OpenAI = require("openai");
+const { GoogleGenAI } = require("@google/genai");
 const Stats = require("../models/Stats");
 const requireAuth = require("../middleware/auth");
 
@@ -19,6 +20,22 @@ function getOpenAIClient() {
   }
 
   return openaiClient;
+}
+
+let geminiClient;
+
+function getGeminiClient() {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY is not configured on the server");
+  }
+
+  if (!geminiClient) {
+    geminiClient = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+    });
+  }
+
+  return geminiClient;
 }
 
 function normalizeCoverLetter(text, yourName, greeting) {
@@ -157,19 +174,23 @@ ${yourName}
 - Do not include markdown.
     `.trim();
 
-    const openai = getOpenAIClient();
+const gemini = getGeminiClient();
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.7,
-    });
+const response = await gemini.models.generateContent({
+  model: "gemini-2.5-flash",
+  contents: prompt,
+  config: {
+    temperature: 0.7,
+  },
+});
+
+const generatedText = response.text;
 
     const coverLetter = normalizeCoverLetter(
-      completion.choices[0]?.message?.content,
-      yourName,
-      startGreeting || "Dear Hiring Manager,"
-    );
+  generatedText,
+  yourName,
+  startGreeting || "Dear Hiring Manager,"
+);
 
     if (!coverLetter) {
       return res.status(500).json({
