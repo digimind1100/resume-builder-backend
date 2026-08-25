@@ -74,7 +74,6 @@ app.use("/api/auth", require("./routes/authRoutes"));
   job search
 ================================ */
 
-app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/jobs", require("./routes/jobRoutes"));
 
 
@@ -85,14 +84,14 @@ app.use("/api/resume", require("./routes/resumeRoutes"));
 app.use("/api/reviews", require("./routes/reviewRoutes"));
 app.use("/api/stats", require("./routes/statsRoutes"));
 
-
-
-
 /* ===============================
    💳 PAYMENT ROUTES
 ================================ */
+
 app.use("/api/payments", require("./routes/paymentRoutes.cjs"));
 app.use("/api/lemonsqueezy", require("./routes/lemonSqueezyRoutes"));
+app.use("/api/easypaisa", require("./routes/easypaisaRoutes"));
+
 
 /* ===============================
    🎟 PROMO ROUTES (optional)
