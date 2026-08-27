@@ -74,8 +74,13 @@ app.use("/api/auth", require("./routes/authRoutes"));
   job search
 ================================ */
 
-app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/jobs", require("./routes/jobRoutes"));
+
+/* ===============================
+   💼 EMPLOYER JOB POSTING
+================================ */
+
+app.use("/api/employer/jobs", require("./routes/employerJobRoutes"));
 
 
 /* ===============================
