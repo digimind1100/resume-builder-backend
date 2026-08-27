@@ -37,23 +37,37 @@ Subscribe to the `order_created` event. Premium access is unlocked only by a ver
 Set the Easypaisa IPN / callback URL in the merchant dashboard to:
 
 ```text
-https://<backend-host>/api/payments/easypaisa/webhook
+https://<backend-host>/api/easypaisa/ipn
 ```
 
-The alias below is also available if the dashboard labels the field as a callback URL:
+The frontend starts an Easypaisa mobile-account transaction with:
 
-```text
-https://<backend-host>/api/payments/easypaisa/callback
+```http
+POST /api/easypaisa/create-payment
+Authorization: Bearer <jwt>
+Content-Type: application/json
+
+{
+  "mobileAccountNo": "03XXXXXXXXX",
+  "amount": 299,
+  "currency": "PKR"
+}
 ```
 
-Configure a shared callback token:
+Configure these Cloud Run environment variables:
 
 ```env
+EASYPAISA_ENV=production
+EASYPAISA_STORE_ID=
+EASYPAISA_USERNAME=
+EASYPAISA_PASSWORD=
+EASYPAISA_ACCOUNT_NUM=
+EASYPAISA_HASH_KEY=
 EASYPAISA_WEBHOOK_TOKEN=
-EASYPAISA_PREMIUM_AMOUNT=
+EASYPAISA_PREMIUM_AMOUNT=299
 ```
 
-Send the token as `X-Easypaisa-Token`, `X-Webhook-Token`, or a `?token=` query parameter. A successful callback with a paid/success/completed status, or response code `000`, `00`, or `0`, activates monthly Pro access immediately. The callback must include a transaction reference and either a `userId` field/custom metadata value or a transaction reference that matches an existing pending Easypaisa payment.
+`EASYPAISA_BASE_URL` is optional and should only be set if Easypaisa gives you a merchant-specific endpoint override. Send the webhook token as `X-Easypaisa-Token`, `X-Webhook-Token`, or a `?token=` query parameter. A successful IPN with a paid/success/completed status, or response code `0000`, `000`, `00`, or `0`, activates monthly Pro access immediately. If the IPN does not include a final paid status, the backend attempts an Easypaisa transaction inquiry by `orderId` when `EASYPAISA_ACCOUNT_NUM` is configured.
 
 ## Admin analytics
 
