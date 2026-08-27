@@ -26,6 +26,13 @@ const EASYPAISA_FAILURE_STATUSES = new Set([
   "canceled",
   "expired",
 ]);
+const EASYPAISA_FAILURE_CODES = new Set([
+  "0014",
+  "0020",
+  "0021",
+  "0022",
+  "9999",
+]);
 
 function firstPresent(...values) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
@@ -243,11 +250,19 @@ async function inquireTransaction(orderId) {
     responseBody = { raw: responseText };
   }
 
-  return {
+  const inquiryResult = {
     ok: response.ok,
     status: response.status,
     responseBody,
   };
+
+  console.log("Easypaisa inquiry response", {
+    orderId,
+    httpStatus: inquiryResult.status,
+    responseBody: inquiryResult.responseBody,
+  });
+
+  return inquiryResult;
 }
 
 async function findPayment(notification) {
@@ -325,6 +340,36 @@ function isFailedNotification(notification, inquiry = null) {
   );
 
   return EASYPAISA_FAILURE_STATUSES.has(inquiryStatus);
+}
+
+function isExplicitProviderFailure(responseBody = {}) {
+  const responseCode = String(
+    firstPresent(responseBody.responseCode, responseBody.transactionCode, "")
+  ).trim();
+  const responseDesc = normalizeStatus(
+    firstPresent(responseBody.responseDesc, responseBody.responseMessage, "")
+  );
+
+  return (
+    EASYPAISA_FAILURE_CODES.has(responseCode) ||
+    responseDesc.includes("does not exist") ||
+    responseDesc.includes("invalid") ||
+    responseDesc.includes("failed") ||
+    responseDesc.includes("failure") ||
+    responseDesc.includes("rejected")
+  );
+}
+
+function getProviderTransactionId(responseBody = {}) {
+  return String(
+    firstPresent(
+      responseBody.transactionId,
+      responseBody.transaction_id,
+      responseBody.txnId,
+      responseBody.receiptId,
+      responseBody.receiptID
+    ) || ""
+  ).trim();
 }
 
 async function activatePayment(payment, notification, inquiry = null) {
@@ -407,24 +452,51 @@ router.post("/create-payment", requireAuth, async (req, res) => {
       status: "pending",
     });
 
-    const easypaisaResult = await initiateMobileAccountTransaction({
+    let easypaisaResult;
+    try {
+      easypaisaResult = await initiateMobileAccountTransaction({
+        orderId,
+        amount: requestedAmount,
+        mobileAccountNo: String(mobileAccountNo).trim(),
+        email: req.user.email,
+      });
+    } catch (providerErr) {
+      console.error("Easypaisa create-payment provider request failed", {
+        orderId,
+        paymentId: String(payment._id),
+        message: providerErr.message,
+      });
+
+      await payment.save();
+
+      return res.status(201).json({
+        success: true,
+        message: "Easypaisa payment saved as pending",
+        paymentId: payment._id,
+        orderId,
+        transactionId: null,
+        amount: requestedAmount,
+        currency: "PKR",
+        status: "pending",
+        providerPending: true,
+      });
+    }
+
+    console.log("Easypaisa create-payment response", {
       orderId,
-      amount: requestedAmount,
-      mobileAccountNo: String(mobileAccountNo).trim(),
-      email: req.user.email,
+      paymentId: String(payment._id),
+      httpStatus: easypaisaResult.status,
+      requestBody: easypaisaResult.requestBody,
+      responseBody: easypaisaResult.responseBody,
     });
 
-    const providerTransactionId = easypaisaResult.responseBody?.transactionId;
+    const providerTransactionId = getProviderTransactionId(easypaisaResult.responseBody);
     payment.providerResponse = easypaisaResult.responseBody;
     if (providerTransactionId) {
       payment.providerTransactionId = String(providerTransactionId);
     }
 
-    const responseCode = String(easypaisaResult.responseBody?.responseCode || "").trim();
-    const providerAccepted =
-      easypaisaResult.ok && EASYPAISA_SUCCESS_CODES.has(responseCode);
-
-    if (!providerAccepted) {
+    if (isExplicitProviderFailure(easypaisaResult.responseBody)) {
       payment.status = "rejected";
       await payment.save();
 
@@ -437,6 +509,7 @@ router.post("/create-payment", requireAuth, async (req, res) => {
       });
     }
 
+    payment.status = "pending";
     await payment.save();
 
     return res.status(201).json({
@@ -478,6 +551,16 @@ router.post("/create-payment", requireAuth, async (req, res) => {
 async function handleIpn(req, res) {
   try {
     const config = getEasypaisaConfig();
+
+    console.log("Easypaisa IPN request", {
+      method: req.method,
+      query: req.query,
+      body: req.body,
+      headers: {
+        "x-easypaisa-token": req.get("X-Easypaisa-Token") ? "[present]" : undefined,
+        "x-webhook-token": req.get("X-Webhook-Token") ? "[present]" : undefined,
+      },
+    });
 
     if (!verifyWebhookToken(req, config)) {
       console.error("Easypaisa IPN token verification failed");
