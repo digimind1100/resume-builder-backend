@@ -25,6 +25,7 @@ const EASYPAISA_SUCCESS_STATUSES = new Set([
 
 const EASYPAISA_SUCCESS_CODES = new Set(["000", "00", "0"]);
 const EASYPAISA_INQUIRY_SUCCESS_CODES = new Set(["0000", "000", "00", "0"]);
+const MANUAL_PAYMENT_METHODS = ["easypaisa", "jazzcash", "sadapay"];
 
 function firstPresent(...values) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
@@ -37,6 +38,13 @@ function normalizeStatus(value) {
 function parseWebhookAmount(value) {
   const numericValue = Number(String(value || "").replace(/,/g, ""));
   return Number.isFinite(numericValue) ? numericValue : null;
+}
+
+function isInstantGatewayPayment(payment) {
+  return Boolean(
+    payment?.method === "easypaisa" &&
+      (payment.providerOrderId || payment.providerTransactionId || payment.providerResponse)
+  );
 }
 
 function getEasypaisaConfig() {
@@ -116,22 +124,11 @@ async function inquireEasypaisaPayment(payment) {
 
 function isPaidEasypaisaInquiry(inquiry) {
   const body = inquiry?.responseBody || {};
-  const status = normalizeStatus(
-    firstPresent(
-      body.status,
-      body.paymentStatus,
-      body.transactionStatus,
-      body.responseDesc
-    )
+  const transactionStatus = normalizeStatus(
+    firstPresent(body.transactionStatus, body.paymentStatus, body.status)
   );
-  const responseCode = String(
-    firstPresent(body.responseCode, body.transactionCode, body.pp_ResponseCode, "")
-  ).trim();
 
-  return (
-    EASYPAISA_SUCCESS_STATUSES.has(status) ||
-    EASYPAISA_INQUIRY_SUCCESS_CODES.has(responseCode)
-  );
+  return EASYPAISA_SUCCESS_STATUSES.has(transactionStatus);
 }
 
 async function syncPendingEasypaisaPayment(user) {
@@ -139,6 +136,7 @@ async function syncPendingEasypaisaPayment(user) {
     userId: user._id,
     method: "easypaisa",
     status: "pending",
+    providerOrderId: { $ne: null },
   }).sort({ createdAt: -1 });
 
   if (!payment) {
@@ -492,7 +490,13 @@ router.get(
   requireAdmin,
   async (req, res) => {
     try {
-      const payments = await Payment.find({ status: "pending" })
+      const payments = await Payment.find({
+        status: "pending",
+        method: { $in: MANUAL_PAYMENT_METHODS },
+        providerOrderId: null,
+        providerTransactionId: null,
+        providerResponse: null,
+      })
         .populate("userId", "email fullName")
         .sort({ createdAt: -1 });
 
@@ -542,6 +546,14 @@ router.post(
         return res.status(400).json({
           success: false,
           message: "Payment already processed",
+        });
+      }
+
+      if (isInstantGatewayPayment(payment)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Instant Easypaisa payments are confirmed automatically by inquiry/IPN",
         });
       }
 
@@ -604,6 +616,14 @@ router.post(
         return res.status(400).json({
           success: false,
           message: "Payment already processed",
+        });
+      }
+
+      if (isInstantGatewayPayment(payment)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Instant Easypaisa payments are confirmed automatically by inquiry/IPN",
         });
       }
 

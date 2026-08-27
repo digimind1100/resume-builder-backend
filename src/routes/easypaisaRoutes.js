@@ -311,17 +311,11 @@ async function findOrCreatePayment(notification) {
 
 function isInquiryPaid(inquiry) {
   const body = inquiry?.responseBody || {};
-  const status = normalizeStatus(
-    firstPresent(body.status, body.paymentStatus, body.transactionStatus, body.responseDesc)
+  const transactionStatus = normalizeStatus(
+    firstPresent(body.transactionStatus, body.paymentStatus, body.status)
   );
-  const responseCode = String(
-    firstPresent(body.responseCode, body.transactionCode, body.pp_ResponseCode, "")
-  ).trim();
 
-  return (
-    EASYPAISA_SUCCESS_STATUSES.has(status) ||
-    EASYPAISA_SUCCESS_CODES.has(responseCode)
-  );
+  return EASYPAISA_SUCCESS_STATUSES.has(transactionStatus);
 }
 
 function isFailedNotification(notification, inquiry = null) {
