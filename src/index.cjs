@@ -75,6 +75,11 @@ app.use("/api/auth", require("./routes/authRoutes"));
 ================================ */
 
 app.use("/api/jobs", require("./routes/jobRoutes"));
+app.use(
+  "/api/employer/jobs",
+  require("./middleware/auth"),
+  require("./routes/employerJobRoutes")
+);
 
 
 /* ===============================
@@ -113,6 +118,12 @@ app.use(
   require("./middleware/auth"),
   require("./middleware/auth").requireAdmin,
   require("./routes/adminReviews")
+);
+app.use(
+  "/api/admin/jobs",
+  require("./middleware/auth"),
+  require("./middleware/auth").requireAdmin,
+  require("./routes/adminJobRoutes")
 );
 app.use(
   "/api/admin/review",
