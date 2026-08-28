@@ -28,28 +28,11 @@ function normalizeLimit(value) {
 }
 
 function buildSalary(job) {
-  if (job.salaryMin == null && job.salaryMax == null) {
-    return null;
-  }
-
   return {
     min: job.salaryMin ?? null,
     max: job.salaryMax ?? null,
     currency: job.salaryCurrency || "PKR",
-    predicted: false,
   };
-}
-
-function getSourceUrl(job) {
-  if (job.applicationUrl) {
-    return job.applicationUrl;
-  }
-
-  if (job.applicationEmail) {
-    return `mailto:${job.applicationEmail}`;
-  }
-
-  return "";
 }
 
 function normalizeResumeBuilderJob(job) {
@@ -57,7 +40,7 @@ function normalizeResumeBuilderJob(job) {
     id: String(job._id),
     provider: "resume-builder",
     source: "ResumeBuilder.pk",
-    source_url: getSourceUrl(job),
+    source_url: job.applicationUrl || "",
     title: job.jobTitle,
     company: job.companyName,
     location: job.location,

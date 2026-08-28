@@ -50,7 +50,7 @@ async function updateJobStatus(req, res, status) {
 
     return res.json({
       success: true,
-      message: `Job posting ${status}.`,
+      message: `Job ${status} successfully.`,
       job,
     });
   } catch (err) {
