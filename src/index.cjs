@@ -43,6 +43,7 @@ app.options("*", cors(corsOptions));
 ================================ */
 app.use(
   express.json({
+    limit: "2mb",
     verify: (req, res, buf) => {
       if (req.originalUrl === "/api/lemonsqueezy/webhook") {
         req.rawBody = Buffer.from(buf);
@@ -50,7 +51,7 @@ app.use(
     },
   })
 );
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use(requestContext);
 
 /* ===============================

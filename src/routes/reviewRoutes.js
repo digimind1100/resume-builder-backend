@@ -10,6 +10,22 @@ function reviewAllowsAccess(review) {
 
 const MIN_REVIEW_LENGTH = 50;
 const ALLOWED_REVIEW_GENDERS = new Set(["male", "female"]);
+const MAX_REVIEW_PHOTO_LENGTH = 750000;
+
+function cleanReviewPhotoUrl(photoUrl) {
+  if (typeof photoUrl !== "string") return "";
+
+  const trimmedPhotoUrl = photoUrl.trim();
+  const isSupportedImage =
+    /^data:image\/(?:png|jpe?g|webp);base64,/i.test(trimmedPhotoUrl) ||
+    /^https?:\/\//i.test(trimmedPhotoUrl);
+
+  if (!isSupportedImage || trimmedPhotoUrl.length > MAX_REVIEW_PHOTO_LENGTH) {
+    return "";
+  }
+
+  return trimmedPhotoUrl;
+}
 
 /*
  * USER: submit review.
@@ -18,14 +34,16 @@ const ALLOWED_REVIEW_GENDERS = new Set(["male", "female"]);
  */
 router.post("/", requireAuth, async (req, res) => {
   try {
-    const { name, rating, comment, templateId, gender, showPhoto } = req.body;
+    const { name, rating, comment, templateId, gender, showPhoto, photoUrl } = req.body;
     const downloadState = getPdfDownloadState(req.user);
     const cleanComment = typeof comment === "string" ? comment.trim() : "";
     const cleanGender =
       typeof gender === "string" && ALLOWED_REVIEW_GENDERS.has(gender.toLowerCase())
         ? gender.toLowerCase()
         : "";
-    const shouldShowPhoto = showPhoto === true && Boolean(req.user.picture);
+    const cleanPhotoUrl = cleanReviewPhotoUrl(photoUrl);
+    const selectedPhotoUrl = cleanPhotoUrl || req.user.picture || "";
+    const shouldShowPhoto = showPhoto === true && Boolean(selectedPhotoUrl);
 
     if (req.user.emailVerified !== true) {
       return res.status(403).json({
@@ -68,7 +86,7 @@ router.post("/", requireAuth, async (req, res) => {
     review.comment = cleanComment;
     review.gender = cleanGender;
     review.showPhoto = shouldShowPhoto;
-    review.photoUrl = shouldShowPhoto ? req.user.picture : null;
+    review.photoUrl = shouldShowPhoto ? selectedPhotoUrl : null;
     review.templateId = templateId || "general";
     review.status = "pending";
     review.showOnHome = false;
