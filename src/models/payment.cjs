@@ -19,6 +19,13 @@ const paymentSchema = new mongoose.Schema(
       required: true,
     },
 
+    currency: {
+      type: String,
+      default: "PKR",
+      uppercase: true,
+      trim: true,
+    },
+
     // PAYMENT TYPE
     method: {
       type: String,
@@ -39,6 +46,28 @@ const paymentSchema = new mongoose.Schema(
       default: null,
       unique: true,
       sparse: true, // 🔥 allows null + unique
+    },
+
+    providerOrderId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+
+    providerTransactionId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+
+    providerResponse: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+
+    ipnPayload: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
     },
 
     // Promo support

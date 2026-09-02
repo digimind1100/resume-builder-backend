@@ -24,6 +24,8 @@ const EASYPAISA_SUCCESS_STATUSES = new Set([
 ]);
 
 const EASYPAISA_SUCCESS_CODES = new Set(["000", "00", "0"]);
+const EASYPAISA_INQUIRY_SUCCESS_CODES = new Set(["0000", "000", "00", "0"]);
+const MANUAL_PAYMENT_METHODS = ["easypaisa", "jazzcash", "sadapay"];
 
 function firstPresent(...values) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
@@ -36,6 +38,144 @@ function normalizeStatus(value) {
 function parseWebhookAmount(value) {
   const numericValue = Number(String(value || "").replace(/,/g, ""));
   return Number.isFinite(numericValue) ? numericValue : null;
+}
+
+function isInstantGatewayPayment(payment) {
+  return Boolean(
+    payment?.method === "easypaisa" &&
+      (payment.providerOrderId || payment.providerTransactionId || payment.providerResponse)
+  );
+}
+
+function getEasypaisaConfig() {
+  const env = String(process.env.EASYPAISA_ENV || "sandbox").toLowerCase();
+  const baseUrl =
+    process.env.EASYPAISA_BASE_URL ||
+    (env === "production"
+      ? "https://easypay.easypaisa.com.pk/easypay-service/rest/v4"
+      : "https://easypaystg.easypaisa.com.pk/easypay-service/rest/v4");
+
+  return {
+    baseUrl,
+    storeId: process.env.EASYPAISA_STORE_ID,
+    username: process.env.EASYPAISA_USERNAME,
+    password: process.env.EASYPAISA_PASSWORD,
+    accountNum: process.env.EASYPAISA_ACCOUNT_NUM,
+  };
+}
+
+function buildEasypaisaCredentialsHeader(config) {
+  return Buffer.from(`${config.username}:${config.password}`).toString("base64");
+}
+
+function canInquireEasypaisa(config) {
+  return Boolean(
+    config.storeId &&
+      config.username &&
+      config.password &&
+      config.accountNum
+  );
+}
+
+async function inquireEasypaisaPayment(payment) {
+  const config = getEasypaisaConfig();
+  const orderId = payment.providerOrderId || payment.transactionId;
+
+  if (!orderId || !canInquireEasypaisa(config)) {
+    return null;
+  }
+
+  const response = await fetch(`${config.baseUrl}/inquire-transaction`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Credentials: buildEasypaisaCredentialsHeader(config),
+    },
+    body: JSON.stringify({
+      orderId,
+      storeId: config.storeId,
+      accountNum: config.accountNum,
+    }),
+  });
+
+  const responseText = await response.text();
+  let responseBody = null;
+  try {
+    responseBody = responseText ? JSON.parse(responseText) : null;
+  } catch (_) {
+    responseBody = { raw: responseText };
+  }
+
+  const inquiry = {
+    ok: response.ok,
+    status: response.status,
+    responseBody,
+  };
+
+  console.log("Easypaisa /payments/check inquiry response", {
+    paymentId: String(payment._id),
+    orderId,
+    httpStatus: inquiry.status,
+    responseBody: inquiry.responseBody,
+  });
+
+  return inquiry;
+}
+
+function isPaidEasypaisaInquiry(inquiry) {
+  const body = inquiry?.responseBody || {};
+  const transactionStatus = normalizeStatus(
+    firstPresent(body.transactionStatus, body.paymentStatus, body.status)
+  );
+
+  return EASYPAISA_SUCCESS_STATUSES.has(transactionStatus);
+}
+
+async function syncPendingEasypaisaPayment(user) {
+  const payment = await Payment.findOne({
+    userId: user._id,
+    method: "easypaisa",
+    status: "pending",
+    providerOrderId: { $ne: null },
+  }).sort({ createdAt: -1 });
+
+  if (!payment) {
+    return false;
+  }
+
+  let inquiry = null;
+  try {
+    inquiry = await inquireEasypaisaPayment(payment);
+  } catch (err) {
+    console.error("Easypaisa /payments/check inquiry failed:", {
+      paymentId: String(payment._id),
+      message: err.message,
+    });
+    return false;
+  }
+
+  if (!isPaidEasypaisaInquiry(inquiry)) {
+    if (inquiry?.responseBody) {
+      payment.providerResponse = inquiry.responseBody;
+      await payment.save();
+    }
+    return false;
+  }
+
+  await activateMonthlyPro(user);
+  payment.status = "paid";
+  if (inquiry?.responseBody) {
+    payment.providerResponse = inquiry.responseBody;
+  }
+  await payment.save();
+
+  console.log("Easypaisa payment activated from /payments/check inquiry", {
+    userId: String(user._id),
+    paymentId: String(payment._id),
+    accessUntil: user.accessUntil,
+  });
+
+  return true;
 }
 
 function verifyEasypaisaWebhook(req) {
@@ -302,6 +442,10 @@ router.get("/check", requireAuth, async (req, res) => {
       "isPaid plan accessUntil pdfDownloadCount firstPdfDownloadedAt lastPdfDownloadedAt coverLetterGenerateCount firstCoverLetterGeneratedAt lastCoverLetterGeneratedAt"
     );
 
+    if (user && !hasActivePaidAccess(user)) {
+      await syncPendingEasypaisaPayment(user);
+    }
+
     const review = await Review.findOne({ userId: req.user._id }).select(
       "status"
     );
@@ -346,7 +490,13 @@ router.get(
   requireAdmin,
   async (req, res) => {
     try {
-      const payments = await Payment.find({ status: "pending" })
+      const payments = await Payment.find({
+        status: "pending",
+        method: { $in: MANUAL_PAYMENT_METHODS },
+        providerOrderId: null,
+        providerTransactionId: null,
+        providerResponse: null,
+      })
         .populate("userId", "email fullName")
         .sort({ createdAt: -1 });
 
@@ -396,6 +546,14 @@ router.post(
         return res.status(400).json({
           success: false,
           message: "Payment already processed",
+        });
+      }
+
+      if (isInstantGatewayPayment(payment)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Instant Easypaisa payments are confirmed automatically by inquiry/IPN",
         });
       }
 
@@ -458,6 +616,14 @@ router.post(
         return res.status(400).json({
           success: false,
           message: "Payment already processed",
+        });
+      }
+
+      if (isInstantGatewayPayment(payment)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Instant Easypaisa payments are confirmed automatically by inquiry/IPN",
         });
       }
 
