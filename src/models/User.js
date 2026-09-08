@@ -15,6 +15,20 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
     },
 
+    country: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+
+    countryCode: {
+      type: String,
+      default: null,
+      uppercase: true,
+      match: /^[A-Z]{2}$/,
+      index: true,
+    },
+
     passwordHash: {
       type: String,
       required: true,

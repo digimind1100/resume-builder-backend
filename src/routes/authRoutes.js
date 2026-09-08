@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
+const { getCountryFields } = require("../utils/country");
 const Review = require("../models/Review");
 const requireAuth = require("../middleware/auth");
 const sendVerificationEmail = require("../utils/sendVerificationEmail");
@@ -44,6 +45,8 @@ function buildAuthUser(user, reviewGate) {
   return {
     id: user._id,
     fullName: user.fullName,
+    country: user.country || null,
+    countryCode: user.countryCode || null,
     email: user.email,
     picture: user.picture || null,
     emailVerified: user.emailVerified === true,
@@ -126,6 +129,7 @@ function getGoogleDisplayName(profile) {
 router.post("/signup", async (req, res) => {
   try {
     const { fullName, email, password } = req.body;
+    const countryFields = getCountryFields(req.body.countryCode);
 
     if (!fullName || !email || !password) {
       return res.status(400).json({
@@ -145,6 +149,7 @@ router.post("/signup", async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     const user = await User.create({
+      ...countryFields,
       fullName,
       email: email.toLowerCase(),
       passwordHash,
@@ -162,6 +167,9 @@ router.post("/signup", async (req, res) => {
     });
   } catch (err) {
     console.error("SIGNUP ERROR:", err);
+    if (err.code === "INVALID_COUNTRY") {
+      return res.status(400).json({ success: false, message: err.message });
+    }
     return res.status(500).json({
       success: false,
       message: "Signup failed",
@@ -324,6 +332,7 @@ router.post("/login", async (req, res) => {
 router.post("/google", async (req, res) => {
   try {
     const { credential, mode } = req.body;
+    const countryFields = getCountryFields(req.body.countryCode);
 
     if (!credential || !["signup", "login"].includes(mode)) {
       return res.status(400).json({
@@ -355,6 +364,10 @@ router.post("/google", async (req, res) => {
 
     if (user) {
       let shouldSave = false;
+      if (!user.countryCode && countryFields.countryCode) {
+        Object.assign(user, countryFields);
+        shouldSave = true;
+      }
 
       if (user.emailVerified !== true) {
         user.emailVerified = true;
@@ -383,6 +396,7 @@ router.post("/google", async (req, res) => {
       );
 
       user = await User.create({
+        ...countryFields,
         fullName,
         email,
         passwordHash,
@@ -418,6 +432,9 @@ router.post("/google", async (req, res) => {
     });
   } catch (err) {
     console.error("Google auth error:", err);
+    if (err.code === "INVALID_COUNTRY") {
+      return res.status(400).json({ success: false, message: err.message });
+    }
 
     if (err.code === "GOOGLE_CONFIG_MISSING") {
       return res.status(500).json({

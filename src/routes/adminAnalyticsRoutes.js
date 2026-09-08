@@ -67,6 +67,16 @@ router.get("/", async (req, res) => {
       },
     ]);
 
+    const countries = await User.aggregate([
+      { $match: { role: { $ne: "admin" } } },
+      { $group: {
+        _id: { $ifNull: ["$countryCode", null] },
+        country: { $max: "$country" },
+        count: { $sum: 1 },
+      } },
+      { $sort: { count: -1, _id: 1 } },
+    ]);
+
     const signedUpUsers = safeNumber(summary.signedUpUsers);
     const resumeDownloadUsers = safeNumber(summary.resumeDownloadUsers);
     const pdfDownloads = safeNumber(summary.coverLetterPdfDownloads);
@@ -86,6 +96,11 @@ router.get("/", async (req, res) => {
           usersWhoDownloaded: safeNumber(summary.coverLetterDownloadUsers),
         },
         users: {
+          byCountry: countries.map(row => ({
+            countryCode: row._id,
+            country: row.country || "Unknown",
+            count: safeNumber(row.count),
+          })),
           signedUp: signedUpUsers,
           loggedIn: safeNumber(summary.loggedInUsers),
           loginEvents: safeNumber(summary.loginEvents),
