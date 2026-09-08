@@ -21,10 +21,11 @@ router.get("/", async (req, res) => {
           loginEvents: { $sum: { $ifNull: ["$loginCount", 0] } },
           resumeDownloadUsers: {
             $sum: {
-              $cond: [{ $gt: [{ $ifNull: ["$pdfDownloadCount", 0] }, 0] }, 1, 0],
+              $cond: [{ $gt: [{ $add: [{ $ifNull: ["$pdfDownloadCount", 0] }, { $ifNull: ["$wordDownloadCount", 0] }] }, 0] }, 1, 0],
             },
           },
-          resumeDownloads: { $sum: { $ifNull: ["$pdfDownloadCount", 0] } },
+          resumeDownloads: { $sum: { $add: [{ $ifNull: ["$pdfDownloadCount", 0] }, { $ifNull: ["$wordDownloadCount", 0] }] } },
+          resumeWordDownloads: { $sum: { $ifNull: ["$wordDownloadCount", 0] } },
           coverLettersGenerated: {
             $sum: { $ifNull: ["$coverLetterGenerateCount", 0] },
           },
@@ -90,6 +91,10 @@ router.get("/", async (req, res) => {
           loginEvents: safeNumber(summary.loginEvents),
           downloadedResume: resumeDownloadUsers,
           resumeDownloads: safeNumber(summary.resumeDownloads),
+          resumeDownloadsByFormat: {
+            pdf: safeNumber(summary.resumeDownloads) - safeNumber(summary.resumeWordDownloads),
+            word: safeNumber(summary.resumeWordDownloads),
+          },
           resumeDownloaderPercentage:
             signedUpUsers > 0
               ? Number(((resumeDownloadUsers / signedUpUsers) * 100).toFixed(1))

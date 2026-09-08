@@ -53,6 +53,7 @@ router.get("/", async (req, res) => {
       stats: {
         aiDownloads: stats.aiDownloads,
         nonAiDownloads: stats.nonAiDownloads,
+        wordDownloads: stats.wordDownloads || 0,
         resumesCreated: stats.aiDownloads + stats.nonAiDownloads,
         aiSuggestionsGenerated: stats.aiSuggestionsGenerated,
         ...reviews,
@@ -84,6 +85,7 @@ router.get("/download/access", requireAuth, async (req, res) => {
         !isExcludedDownloadCounterUser &&
         downloadState.paymentRequired,
       pdfDownloadCount: downloadState.pdfDownloadCount,
+      wordDownloadCount: downloadState.wordDownloadCount,
       remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
       hasPaidAccess: downloadState.hasPaidAccess,
       accessUntil: req.user?.accessUntil,
@@ -99,12 +101,16 @@ router.get("/download/access", requireAuth, async (req, res) => {
 
 router.post("/download", requireAuth, async (req, res) => {
   try {
-    const { type } = req.body;
+    const { type, format = "pdf" } = req.body;
+    if (!["pdf", "word", "docx"].includes(format)) {
+      return res.status(400).json({ success: false, message: "Download format must be pdf, word or docx" });
+    }
+    const isWord = format === "word" || format === "docx";
 
     if (req.user?.emailVerified !== true) {
       return res.status(403).json({
         success: false,
-        message: "Please verify your email before downloading PDF",
+        message: "Please verify your email before downloading a resume",
       });
     }
 
@@ -128,8 +134,9 @@ router.post("/download", requireAuth, async (req, res) => {
         canDownloadPdf: false,
         userId: req.user?._id,
         email: req.user?.email,
-        message: "Free PDF download already used. Please upgrade to continue downloading.",
+        message: "Free resume download already used. Please upgrade to continue downloading.",
         pdfDownloadCount: downloadState.pdfDownloadCount,
+      wordDownloadCount: downloadState.wordDownloadCount,
         remainingFreePdfDownloads: 0,
         accessUntil: req.user?.accessUntil,
       });
@@ -144,16 +151,19 @@ router.post("/download", requireAuth, async (req, res) => {
       updatedDownloadState = getExcludedDownloadSuccessState(req.user, now);
       stats = await getStatsDocument();
     } else {
-      req.user.pdfDownloadCount = downloadState.pdfDownloadCount + 1;
-      req.user.lastPdfDownloadedAt = now;
-      if (!req.user.firstPdfDownloadedAt) {
-        req.user.firstPdfDownloadedAt = now;
-      }
+      const countField = isWord ? "wordDownloadCount" : "pdfDownloadCount";
+      const firstField = isWord ? "firstWordDownloadedAt" : "firstPdfDownloadedAt";
+      const lastField = isWord ? "lastWordDownloadedAt" : "lastPdfDownloadedAt";
+      req.user[countField] = downloadState[countField] + 1;
+      req.user[lastField] = now;
+      if (!req.user[firstField]) req.user[firstField] = now;
       await req.user.save();
 
       updatedDownloadState = getPdfDownloadState(req.user, now);
       const increment =
         type === "ai" ? { aiDownloads: 1 } : { nonAiDownloads: 1 };
+
+      if (isWord) increment.wordDownloads = 1;
 
       stats = await Stats.findOneAndUpdate(
         { key: GLOBAL_STATS_KEY },
@@ -169,12 +179,14 @@ router.post("/download", requireAuth, async (req, res) => {
       userId: req.user?._id,
       email: req.user?.email,
       pdfDownloadCount: updatedDownloadState.pdfDownloadCount,
+      wordDownloadCount: updatedDownloadState.wordDownloadCount,
       remainingFreePdfDownloads:
         updatedDownloadState.remainingFreePdfDownloads,
       accessUntil: req.user?.accessUntil,
       stats: {
         aiDownloads: stats.aiDownloads,
         nonAiDownloads: stats.nonAiDownloads,
+        wordDownloads: stats.wordDownloads || 0,
         resumesCreated: stats.aiDownloads + stats.nonAiDownloads,
         aiSuggestionsGenerated: stats.aiSuggestionsGenerated,
       },

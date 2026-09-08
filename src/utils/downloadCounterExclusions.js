@@ -25,6 +25,7 @@ function getExcludedDownloadSuccessState(user, now = new Date()) {
     canDownloadPdf: true,
     paymentRequired: false,
     pdfDownloadCount: 0,
+    wordDownloadCount: 0,
     remainingFreePdfDownloads: 1,
   };
 }

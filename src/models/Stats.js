@@ -8,6 +8,7 @@ const statsSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
+    wordDownloads: { type: Number, default: 0, min: 0 },
     aiDownloads: {
       type: Number,
       default: 0,

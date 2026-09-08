@@ -8,12 +8,15 @@ function hasActivePaidAccess(user, now = new Date()) {
 
 function getPdfDownloadState(user, now = new Date()) {
   const pdfDownloadCount = Math.max(0, Number(user?.pdfDownloadCount) || 0);
+  const wordDownloadCount = Math.max(0, Number(user?.wordDownloadCount) || 0);
   const hasPaidAccess = hasActivePaidAccess(user, now);
-  const freePdfDownloadUsed = pdfDownloadCount >= 1;
+  // Keep the existing shared free allowance across PDF and Word.
+  const freePdfDownloadUsed = pdfDownloadCount + wordDownloadCount >= 1;
   const canDownloadPdf = hasPaidAccess || !freePdfDownloadUsed;
 
   return {
     pdfDownloadCount,
+    wordDownloadCount,
     freePdfDownloadUsed,
     remainingFreePdfDownloads: freePdfDownloadUsed ? 0 : 1,
     hasPaidAccess,

@@ -89,6 +89,10 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    wordDownloadCount: { type: Number, default: 0, min: 0 },
+    firstWordDownloadedAt: { type: Date, default: null },
+    lastWordDownloadedAt: { type: Date, default: null },
+
     pdfDownloadCount: {
       type: Number,
       default: 0,
