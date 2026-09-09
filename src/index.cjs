@@ -103,6 +103,7 @@ app.use("/api/stats", require("./routes/statsRoutes"));
 app.use("/api/payments", require("./routes/paymentRoutes.cjs"));
 app.use("/api/lemonsqueezy", require("./routes/lemonSqueezyRoutes"));
 app.use("/api/easypaisa", require("./routes/easypaisaRoutes"));
+app.use("/api/whatsapp", require("./routes/whatsappWebhookRoutes"));
 
 
 /* ===============================
