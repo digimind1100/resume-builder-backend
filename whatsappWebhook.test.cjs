@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const express = require("express");
 const Model = require("./src/models/WhatsAppApproval");
+const Post = require("./src/models/PendingSocialPost");
+const mongoose = require("mongoose");
 
 test("WhatsApp storage, authorization, signatures and isolation", async (t) => {
   const previous = { ...process.env };
@@ -10,6 +12,12 @@ test("WhatsApp storage, authorization, signatures and isolation", async (t) => {
   process.env.WHATSAPP_APP_SECRET = "test-only-secret";
   process.env.WHATSAPP_VERIFY_TOKEN = "test-verify";
   const records = new Map();
+  t.mock.method(Post, "createIndexes", async () => {});
+  t.mock.method(Post, "updateMany", async () => ({}));
+  t.mock.method(Post, "find", () => ({ limit() { return this; }, session: async () => [] }));
+  t.mock.method(mongoose, "startSession", async () => ({
+    withTransaction: async callback => callback(), endSession: async () => {},
+  }));
   let failWrite = false;
   let failIndex = true;
   let indexCalls = 0;
@@ -17,7 +25,7 @@ test("WhatsApp storage, authorization, signatures and isolation", async (t) => {
     indexCalls++;
     if (failIndex) throw new Error("private database detail");
   });
-  t.mock.method(Model, "create", async (data) => {
+  t.mock.method(Model, "create", async ([data]) => {
     if (failWrite) throw new Error("private database detail");
     if (records.has(data.whatsappMessageId)) {
       throw Object.assign(new Error("duplicate"), { code: 11000, keyPattern: { whatsappMessageId: 1 } });
@@ -29,7 +37,7 @@ test("WhatsApp storage, authorization, signatures and isolation", async (t) => {
       throw Object.assign(new Error("duplicate"), { code: 11000, keyPattern: { whatsappMessageId: 1 } });
     }
     records.set(data.whatsappMessageId, doc);
-    return doc;
+    return [doc];
   });
   const logs = [];
   t.mock.method(console, "log", (...args) => logs.push(args.join(" ")));

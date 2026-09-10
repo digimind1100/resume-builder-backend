@@ -1,6 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
-const WhatsAppApproval = require("../models/WhatsAppApproval");
+const { recordCommand } = require("../socialApproval");
 const router = express.Router();
 
 router.get("/webhook", (req, res) => {
@@ -54,7 +54,6 @@ function parseMessage(message) {
   };
 }
 
-let indexReady;
 async function handleApprovalCommand({ command, sender, messageId }) {
   const approver = process.env.WHATSAPP_APPROVER_WA_ID;
   if (!approver || sender !== approver) {
@@ -62,24 +61,7 @@ async function handleApprovalCommand({ command, sender, messageId }) {
     return;
   }
   if (!messageId || !messageId.trim()) return;
-  // Explicitly ensure uniqueness even when automatic index creation is disabled.
-  if (!indexReady) {
-    indexReady = WhatsAppApproval.createIndexes().catch((error) => {
-      indexReady = undefined;
-      throw error;
-    });
-  }
-  await indexReady;
-  try {
-    await WhatsAppApproval.create({ whatsappMessageId: messageId, senderWaId: sender, command });
-    console.log("WhatsApp approval stored:", command, "REQUIRES_ASSOCIATION");
-  } catch (error) {
-    if (error.code === 11000 && error.keyPattern?.whatsappMessageId === 1) {
-      console.log("Duplicate WhatsApp approval ignored");
-      return;
-    }
-    throw error;
-  }
+  await recordCommand({ command, sender, messageId });
 }
 
 router.post("/webhook", express.raw({ type: "application/json", limit: "2mb", inflate: false }), async (req, res) => {

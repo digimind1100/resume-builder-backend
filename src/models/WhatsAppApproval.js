@@ -7,11 +7,11 @@ const schema = new mongoose.Schema({
   receivedAt: { type: Date, default: Date.now, required: true },
   status: {
     type: String,
-    enum: ["REQUIRES_ASSOCIATION"],
+    enum: ["REQUIRES_ASSOCIATION", "ASSOCIATED"],
     default: "REQUIRES_ASSOCIATION",
     required: true,
   },
-  // No post is inferred. Future association must supply an exact identifier.
+  // Set only together with the exact pending post transition in a transaction.
   pendingPostId: { type: String, default: null },
   // Null means expiry is not established, never an unlimited publishing grant.
   expiresAt: { type: Date, default: null },

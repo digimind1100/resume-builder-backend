@@ -43,6 +43,7 @@ app.options("*", cors(corsOptions));
 ================================ */
 // WhatsApp verifies original bytes locally, before shared body parsers.
 app.use("/api/whatsapp", require("./routes/whatsappWebhookRoutes"));
+app.use("/api/social-approval", require("./routes/socialApprovalRoutes"));
 app.use(
   express.json({
     limit: "2mb",
