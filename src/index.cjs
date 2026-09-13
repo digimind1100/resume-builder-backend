@@ -73,6 +73,7 @@ app.get("/api/health", (req, res) => {
    🔐 AUTH ROUTES
 ================================ */
 app.use("/api/auth", require("./routes/authRoutes"));
+app.use("/api/contact", require("./routes/contactRoutes"));
 
 /* ===============================
   job search
