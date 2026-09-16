@@ -46,7 +46,7 @@ function normalizeSalary({
 // --------------------------------------------------
 function normalizeJoobleJob(job) {
   return {
-    id: String(job.id || ""),
+    id: String(job.id || job.link || ""),
     title: cleanText(job.title),
     company: cleanText(job.company),
     location: cleanText(job.location),
@@ -60,7 +60,7 @@ function normalizeJoobleJob(job) {
 
     source: cleanText(job.source) || "Jooble",
 
-    source_url: job.link || "",
+    source_url: /^https?:\/\//i.test(job.link || "") ? job.link : "",
 
     updated_at: job.updated || null,
 
@@ -69,6 +69,7 @@ function normalizeJoobleJob(job) {
     category: null,
 
     provider: "jooble",
+    sourceType: "jooble",
   };
 }
 
@@ -169,7 +170,7 @@ function deduplicateJobs(jobs) {
 // --------------------------------------------------
 // JOOBLE: Pakistan jobs
 // --------------------------------------------------
-async function searchJoobleJobs({
+async function requestJoobleJobs({
   query = "React Developer",
   location = "Karachi",
   page = 1,
@@ -187,6 +188,7 @@ async function searchJoobleJobs({
 
   const response = await fetch(url, {
     method: "POST",
+    signal: AbortSignal.timeout(12000),
 
     headers: {
       "Content-Type": "application/json",
@@ -194,20 +196,19 @@ async function searchJoobleJobs({
 
     body: JSON.stringify({
       keywords: query,
-      location,
+      location: location || "Pakistan",
       page: Number(page),
       ResultOnPage: Number(resultsPerPage),
     }),
   });
 
-  const data = await response.json();
-
   if (!response.ok) {
-    console.error("❌ Jooble error:", data);
-
-    throw new Error(
-      "Jooble API request failed."
-    );
+    console.warn("Jooble request failed", { status: response.status });
+    throw new Error("Jooble API request failed.");
+  }
+  const data = await response.json();
+  if (!Array.isArray(data.jobs) || !Number.isFinite(Number(data.totalCount))) {
+    throw new Error("Unexpected Jooble response format.");
   }
 
   const normalizedJobs = (
@@ -221,10 +222,32 @@ async function searchJoobleJobs({
     provider: "jooble",
 
     totalCount:
-      data.totalCount || 0,
+      Math.max(0, Number(data.totalCount) || 0),
 
     jobs: uniqueJobs,
   };
+}
+
+// Short-lived, bounded cache also shares concurrent identical provider requests.
+const joobleCache = new Map();
+function searchJoobleJobs(options = {}) {
+  const normalized = {
+    query: String(options.query ?? "").trim(),
+    location: String(options.location || "Pakistan").trim() || "Pakistan",
+    page: Math.max(1, Math.floor(Number(options.page) || 1)),
+    resultsPerPage: Math.min(50, Math.max(1, Math.floor(Number(options.resultsPerPage) || 20))),
+  };
+  const key = JSON.stringify(normalized);
+  const cached = joobleCache.get(key);
+  if (cached && cached.expires > Date.now()) return cached.promise;
+  if (joobleCache.size >= 100) joobleCache.delete(joobleCache.keys().next().value);
+  const entry = { expires: Date.now() + 60000 };
+  entry.promise = requestJoobleJobs(normalized).catch(error => {
+    if (joobleCache.get(key) === entry) joobleCache.delete(key);
+    throw error;
+  });
+  joobleCache.set(key, entry);
+  return entry.promise;
 }
 
 // --------------------------------------------------

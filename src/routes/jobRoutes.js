@@ -39,6 +39,8 @@ function normalizeResumeBuilderJob(job) {
   return {
     id: String(job._id),
     provider: "resume-builder",
+    sourceType: "internal",
+    hiringStatus: job.hiringStatus,
     source: "ResumeBuilder.pk",
     source_url: job.applicationUrl || "",
     title: job.jobTitle,
@@ -112,7 +114,7 @@ router.get("/search", async (req, res) => {
       filter.$and = andFilters;
     }
 
-    const [totalCount, jobs] = await Promise.all([
+    const internalSearch = Promise.all([
       JobPosting.countDocuments(filter),
       JobPosting.find(filter)
         .sort({ createdAt: -1 })
@@ -120,17 +122,37 @@ router.get("/search", async (req, res) => {
         .limit(limit),
     ]);
 
+    const [internal, jooble] = await Promise.allSettled([
+      internalSearch,
+      searchJoobleJobs({ query, location: location || "Pakistan", page: normalizedPage, resultsPerPage: limit }),
+    ]);
+    const warnings = [];
+    for (const [source, result] of [["ResumeBuilder", internal], ["Jooble", jooble]]) {
+      if (result.status === "rejected") {
+        // Never log provider response bodies or URLs containing credentials.
+        console.warn("Job search source unavailable", { source, errorType: result.reason?.name || "Error" });
+        warnings.push(`${source} jobs are temporarily unavailable. Please try again.`);
+      }
+    }
+    if (internal.status === "rejected" && jooble.status === "rejected") {
+      return res.status(503).json({ success: false, message: "Job search is temporarily unavailable. Please try again." });
+    }
+    const [internalCount, internalJobs] = internal.status === "fulfilled" ? internal.value : [0, []];
+    const external = jooble.status === "fulfilled" ? jooble.value : { totalCount: 0, jobs: [] };
     return res.json({
       success: true,
-      count: totalCount,
-      results: jobs.map(normalizeResumeBuilderJob),
+      count: internalCount + external.totalCount,
+      // Each source advances independently; a page includes up to limit jobs per source.
+      hasMore: normalizedPage * limit < Math.max(internalCount, external.totalCount),
+      results: [...internalJobs.map(normalizeResumeBuilderJob), ...external.jobs],
+      warnings,
     });
   } catch (error) {
-    console.error("Job search error:", error.message);
+    console.error("Job search failed", { errorType: error.name });
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Job search failed.",
+      message: "Job search failed. Please try again.",
     });
   }
 });
