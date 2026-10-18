@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
+    pricingVoteFreeUntil: { type: Date, default: null },
     fullName: {
       type: String,
       required: true,

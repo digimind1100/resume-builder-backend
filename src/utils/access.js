@@ -12,7 +12,9 @@ function getPdfDownloadState(user, now = new Date()) {
   const hasPaidAccess = hasActivePaidAccess(user, now);
   // Keep the existing shared free allowance across PDF and Word.
   const freePdfDownloadUsed = pdfDownloadCount + wordDownloadCount >= 1;
-  const canDownloadPdf = hasPaidAccess || !freePdfDownloadUsed;
+  // Voters receive free resume downloads only until the shared campaign end date.
+  const campaignAccess = user?.pricingVoteFreeUntil && new Date(user.pricingVoteFreeUntil).getTime() > now.getTime();
+  const canDownloadPdf = Boolean(campaignAccess) || hasPaidAccess || !freePdfDownloadUsed;
 
   return {
     pdfDownloadCount,
