@@ -6,6 +6,7 @@ const { requireAdmin } = require("../middleware/auth");
 const Payment = require("../models/payment.cjs");
 const Review = require("../models/Review");
 const { activateMonthlyPro } = require("../utils/activatePro");
+const { syncPendingJazzCashPayment } = require("./jazzcashRoutes");
 const {
   getCoverLetterState,
   getPdfDownloadState,
@@ -42,8 +43,8 @@ function parseWebhookAmount(value) {
 
 function isInstantGatewayPayment(payment) {
   return Boolean(
-    payment?.method === "easypaisa" &&
-      (payment.providerOrderId || payment.providerTransactionId || payment.providerResponse)
+    ((payment?.method === "easypaisa" || payment?.method === "jazzcash") &&
+      (payment.providerOrderId || payment.providerTransactionId || payment.providerResponse))
   );
 }
 
@@ -444,6 +445,7 @@ router.get("/check", requireAuth, async (req, res) => {
 
     if (user && !hasActivePaidAccess(user)) {
       await syncPendingEasypaisaPayment(user);
+      await syncPendingJazzCashPayment(user);
     }
 
     const review = await Review.findOne({ userId: req.user._id }).select(
@@ -553,7 +555,7 @@ router.post(
         return res.status(400).json({
           success: false,
           message:
-            "Instant Easypaisa payments are confirmed automatically by inquiry/IPN",
+            "Instant gateway payments are confirmed automatically by inquiry/IPN",
         });
       }
 
@@ -623,7 +625,7 @@ router.post(
         return res.status(400).json({
           success: false,
           message:
-            "Instant Easypaisa payments are confirmed automatically by inquiry/IPN",
+            "Instant gateway payments are confirmed automatically by inquiry/IPN",
         });
       }
 

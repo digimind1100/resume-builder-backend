@@ -60,6 +60,18 @@ const paymentSchema = new mongoose.Schema(
       index: true,
     },
 
+    jazzcashType: {
+      type: String,
+      enum: ["mwallet", "card", null],
+      default: null,
+    },
+
+    jazzcashVersion: {
+      type: String,
+      enum: ["1.1", "2.0", null],
+      default: null,
+    },
+
     providerResponse: {
       type: mongoose.Schema.Types.Mixed,
       default: null,
