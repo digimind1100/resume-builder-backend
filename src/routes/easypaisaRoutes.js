@@ -455,10 +455,18 @@ router.post("/create-payment", requireAuth, async (req, res) => {
         email: req.user.email,
       });
     } catch (providerErr) {
+      const networkCause = providerErr.cause || {};
       console.error("Easypaisa create-payment provider request failed", {
         orderId,
         paymentId: String(payment._id),
         message: providerErr.message,
+        causeName: networkCause.name,
+        causeCode: networkCause.code,
+        causeMessage: networkCause.message,
+        hostname: networkCause.hostname,
+        syscall: networkCause.syscall,
+        address: networkCause.address,
+        port: networkCause.port,
       });
       // The request outcome may be unknown after a timeout. Keep the record
       // pending for later inquiry, but do not tell the client that Easypaisa
