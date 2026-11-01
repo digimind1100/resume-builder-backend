@@ -63,7 +63,7 @@ function getEasypaisaConfig() {
     password: process.env.EASYPAISA_PASSWORD,
     accountNum: process.env.EASYPAISA_ACCOUNT_NUM,
     hashKey: process.env.EASYPAISA_HASH_KEY,
-    premiumAmount: Number(process.env.EASYPAISA_PREMIUM_AMOUNT || 299),
+    premiumAmount: Number(process.env.EASYPAISA_PREMIUM_AMOUNT || 10),
     webhookToken: process.env.EASYPAISA_WEBHOOK_TOKEN,
   };
 }
