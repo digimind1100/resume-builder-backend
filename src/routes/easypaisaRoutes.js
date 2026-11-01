@@ -460,19 +460,18 @@ router.post("/create-payment", requireAuth, async (req, res) => {
         paymentId: String(payment._id),
         message: providerErr.message,
       });
-
-      await payment.save();
-
-      return res.status(201).json({
-        success: true,
-        message: "Easypaisa payment saved as pending",
+      // The request outcome may be unknown after a timeout. Keep the record
+      // pending for later inquiry, but do not tell the client that Easypaisa
+      // accepted the app approval request.
+      return res.status(502).json({
+        success: false,
+        message: "Could not confirm that Easypaisa received the payment request. Please check the app before retrying.",
         paymentId: payment._id,
         orderId,
         transactionId: null,
         amount: requestedAmount,
         currency: "PKR",
         status: "pending",
-        providerPending: true,
       });
     }
 
@@ -480,7 +479,6 @@ router.post("/create-payment", requireAuth, async (req, res) => {
       orderId,
       paymentId: String(payment._id),
       httpStatus: easypaisaResult.status,
-      requestBody: easypaisaResult.requestBody,
       responseBody: easypaisaResult.responseBody,
     });
 
@@ -490,7 +488,18 @@ router.post("/create-payment", requireAuth, async (req, res) => {
       payment.providerTransactionId = String(providerTransactionId);
     }
 
-    if (isExplicitProviderFailure(easypaisaResult.responseBody)) {
+    const providerResponseCode = String(
+      firstPresent(
+        easypaisaResult.responseBody?.responseCode,
+        easypaisaResult.responseBody?.transactionCode,
+        ""
+      )
+    ).trim();
+    if (
+      !easypaisaResult.ok ||
+      !EASYPAISA_SUCCESS_CODES.has(providerResponseCode) ||
+      isExplicitProviderFailure(easypaisaResult.responseBody)
+    ) {
       payment.status = "rejected";
       await payment.save();
 
@@ -499,7 +508,13 @@ router.post("/create-payment", requireAuth, async (req, res) => {
         message: "Easypaisa payment request was not accepted",
         orderId,
         paymentId: payment._id,
-        easypaisa: easypaisaResult.responseBody,
+        easypaisa: {
+          responseCode: providerResponseCode || undefined,
+          responseDesc:
+            easypaisaResult.responseBody?.responseDesc ||
+            easypaisaResult.responseBody?.responseMessage ||
+            undefined,
+        },
       });
     }
 
