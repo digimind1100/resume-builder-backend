@@ -179,15 +179,37 @@ router.post("/mwallet/create-payment", requireAuth, async (req, res) => {
     }, config.integritySalt);
     const result = await requestJson(transactionUrl("2.0", "wallet"), params);
     payment.providerResponse = result.body;
-    const responseCode = String(result.body?.pp_ResponseCode || "");
+    const responseCode = String(result.body?.pp_ResponseCode || "").trim();
+    const responseMessage = String(result.body?.pp_ResponseMessage || "").trim();
+    console.log("JazzCash MWallet gateway response", JSON.stringify({
+      orderId: ref,
+      httpStatus: result.status,
+      responseCode: responseCode || null,
+      responseMessage: responseMessage.slice(0, 200) || null,
+    }));
     if (!result.ok || (responseCode && responseCode !== SUCCESS_RESPONSE_CODE)) {
       payment.status = "rejected";
     }
     await payment.save();
-    if (payment.status === "rejected") return res.status(502).json({ success: false, message: "JazzCash did not accept the wallet request.", paymentId: payment._id });
+    if (payment.status === "rejected") {
+      const reason = responseCode
+        ? `JazzCash rejected the wallet request (response code ${responseCode}).`
+        : `JazzCash returned HTTP ${result.status} without a response code.`;
+      return res.status(502).json({
+        success: false,
+        message: reason,
+        responseCode: responseCode || null,
+        paymentId: payment._id,
+        orderId: ref,
+      });
+    }
     return res.status(201).json({ success: true, paymentId: payment._id, orderId: ref, status: "pending", jazzcash: result.body });
   } catch (error) {
-    console.error("JazzCash MWallet request failed:", error.message);
+    console.error("JazzCash MWallet request failed:", JSON.stringify({
+      message: error.message,
+      causeCode: error.cause?.code,
+      causeMessage: error.cause?.message,
+    }));
     return res.status(error.missing ? 503 : 502).json({ success: false, message: error.message, missing: error.missing });
   }
 });
