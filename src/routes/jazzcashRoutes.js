@@ -34,7 +34,7 @@ function datePKT(date = new Date()) {
 }
 
 function newReference() {
-  return `RES${datePKT()}${crypto.randomBytes(2).toString("hex").slice(0, 3).toUpperCase()}`;
+  return `Res${datePKT()}`;
 }
 
 function signParams(params, salt) {
