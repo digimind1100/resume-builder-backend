@@ -154,13 +154,15 @@ router.post("/mwallet/create-payment", requireAuth, async (req, res) => {
     if (!(config.premiumAmount > 0)) return res.status(500).json({ success: false, message: "JazzCash amount is not configured." });
 
     const ref = newReference();
-    const txnDateTime = datePKT();
-    const expiry = datePKT(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    const txnDate = new Date();
+    const txnDateTime = datePKT(txnDate);
+    const expiry = datePKT(new Date(txnDate.getTime() + 24 * 60 * 60 * 1000));
+    const billReference = `billRef${crypto.randomInt(100000, 1000000)}`;
     const payment = await createPaymentRecord(req.user, "mwallet", ref, "2.0", config);
     const params = addHash({
       pp_Amount: String(Math.round(config.premiumAmount * 100)),
       pp_BankID: "",
-      pp_BillReference: ref.replace(/[^a-z0-9]/gi, "").slice(0, 20),
+      pp_BillReference: billReference,
       pp_CNIC: cnic,
       pp_Description: "Resume Builder Premium",
       pp_Language: "EN",
@@ -173,8 +175,6 @@ router.post("/mwallet/create-payment", requireAuth, async (req, res) => {
       pp_TxnDateTime: txnDateTime,
       pp_TxnExpiryDateTime: expiry,
       pp_TxnRefNo: ref,
-      pp_TxnType: "MWALLET",
-      pp_Version: "2.0",
       ppmpf_1: "", ppmpf_2: "", ppmpf_3: "", ppmpf_4: "", ppmpf_5: "",
     }, config.integritySalt);
     const result = await requestJson(transactionUrl("2.0", "wallet"), params);
