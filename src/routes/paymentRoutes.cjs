@@ -27,6 +27,8 @@ const EASYPAISA_SUCCESS_STATUSES = new Set([
 const EASYPAISA_SUCCESS_CODES = new Set(["000", "00", "0"]);
 const EASYPAISA_INQUIRY_SUCCESS_CODES = new Set(["0000", "000", "00", "0"]);
 const MANUAL_PAYMENT_METHODS = ["easypaisa", "jazzcash", "sadapay"];
+const INSTANT_PAYMENT_PROVIDERS = ["easypaisa", "jazzcash"];
+const PAYMENT_REFERENCE_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
 function firstPresent(...values) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
@@ -132,13 +134,16 @@ function isPaidEasypaisaInquiry(inquiry) {
   return EASYPAISA_SUCCESS_STATUSES.has(transactionStatus);
 }
 
-async function syncPendingEasypaisaPayment(user) {
-  const payment = await Payment.findOne({
+async function syncPendingEasypaisaPayment(user, providerOrderId = null) {
+  const paymentFilter = {
     userId: user._id,
     method: "easypaisa",
     status: "pending",
     providerOrderId: { $ne: null },
-  }).sort({ createdAt: -1 });
+  };
+  if (providerOrderId) paymentFilter.providerOrderId = providerOrderId;
+
+  const payment = await Payment.findOne(paymentFilter).sort({ createdAt: -1 });
 
   if (!payment) {
     return false;
@@ -478,6 +483,47 @@ router.get("/check", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("check payment error:", err);
     res.status(500).json({ success: false });
+  }
+});
+
+/**
+ * Check one authenticated gateway payment without reconciling another provider.
+ * The reference is scoped to both the current user and the selected provider.
+ */
+router.get("/check/:provider/:reference", requireAuth, async (req, res) => {
+  try {
+    const provider = String(req.params?.provider || "");
+    const reference = String(req.params?.reference || "");
+    if (!INSTANT_PAYMENT_PROVIDERS.includes(provider)) {
+      return res.status(400).json({ success: false, message: "Unsupported payment provider." });
+    }
+    if (!PAYMENT_REFERENCE_PATTERN.test(reference)) {
+      return res.status(400).json({ success: false, message: "Invalid payment reference." });
+    }
+
+    let user = await User.findById(req.user.id).select("isPaid plan accessUntil");
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    const paymentFilter = { userId: user._id, method: provider, providerOrderId: reference };
+    let payment = await Payment.findOne(paymentFilter);
+    if (!payment) return res.status(404).json({ success: false, message: "Payment reference not found." });
+
+    if (payment.status === "pending") {
+      if (provider === "easypaisa") {
+        await syncPendingEasypaisaPayment(user, reference);
+      } else {
+        await syncPendingJazzCashPayment(user, reference);
+      }
+      payment = await Payment.findOne(paymentFilter);
+      user = await User.findById(req.user.id).select("isPaid plan accessUntil");
+    }
+
+    if (!payment) return res.status(404).json({ success: false, message: "Payment reference not found." });
+    const hasPaidAccess = hasActivePaidAccess(user);
+    return res.json({ success: true, provider, reference, paymentStatus: payment.status, isPaid: hasPaidAccess, canAccessPremium: hasPaidAccess });
+  } catch (err) {
+    console.error("provider payment check error:", err);
+    return res.status(500).json({ success: false, message: "Unable to check payment status." });
   }
 });
 

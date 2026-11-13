@@ -273,13 +273,15 @@ router.get("/ipn", processNotification);
 router.post("/callback", processNotification);
 router.get("/callback", processNotification);
 
-async function syncPendingJazzCashPayment(user) {
+async function syncPendingJazzCashPayment(user, providerOrderId = null) {
   const config = getConfig();
   if (!config.merchantId || !config.password || !config.integritySalt) return false;
-  const payment = await Payment.findOne({
+  const paymentFilter = {
     userId: user._id, method: "jazzcash", status: "pending",
     providerOrderId: { $ne: null }, jazzcashType: { $in: ["mwallet", "card"] },
-  }).sort({ createdAt: -1 });
+  };
+  if (providerOrderId) paymentFilter.providerOrderId = providerOrderId;
+  const payment = await Payment.findOne(paymentFilter).sort({ createdAt: -1 });
   if (!payment) return false;
   try {
     const inquiry = await inquirePayment(payment);
