@@ -93,13 +93,57 @@ async function requestJson(url, payload) {
   return { ok: response.ok, status: response.status, body };
 }
 
+const JAZZCASH_LOG_REDACT_PATTERN = /(password|secure.?hash|integrity.?salt|hash.?key|mpin|cnic|mobile|phone|account|email|card|token|secret|authorization|merchant.?id|raw)/i;
+
+function sanitizeJazzCashLog(value, key = "") {
+  if (JAZZCASH_LOG_REDACT_PATTERN.test(key)) return "[REDACTED]";
+  if (Array.isArray(value)) return value.map((item) => sanitizeJazzCashLog(item));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([childKey, childValue]) => [
+        childKey, sanitizeJazzCashLog(childValue, childKey),
+      ])
+    );
+  }
+  if (typeof value === "string" && value.length > 500) {
+    return value.slice(0, 500) + "...[truncated]";
+  }
+  return value;
+}
+
+function logJazzCashExchange(event, details) {
+  console.log("JazzCash API exchange", JSON.stringify({
+    provider: "jazzcash",
+    event,
+    ...sanitizeJazzCashLog(details),
+  }));
+}
+
 async function inquirePayment(payment) {
   const config = getConfig();
   requireConfig(config, ["merchantId", "password", "integritySalt"]);
   const version = payment.jazzcashVersion || (payment.jazzcashType === "card" ? "1.1" : "2.0");
-  const url = `${config.apiBase}/api/v${version === "1.1" ? "v1/rest" : "v2/rest"}/payments/status/inquiry`;
-  const result = await requestJson(url, inquiryPayload(payment.providerOrderId, version, config));
-  return result.body || {};
+  const url = config.apiBase + "/api/v" + (version === "1.1" ? "v1/rest" : "v2/rest") + "/payments/status/inquiry";
+  const payload = inquiryPayload(payment.providerOrderId, version, config);
+  const endpoint = new URL(url).pathname;
+  logJazzCashExchange("status_inquiry_request", {
+    paymentId: String(payment._id), orderId: payment.providerOrderId, version,
+    method: "POST", endpoint, request: payload,
+  });
+  try {
+    const result = await requestJson(url, payload);
+    logJazzCashExchange("status_inquiry_response", {
+      paymentId: String(payment._id), orderId: payment.providerOrderId, version,
+      endpoint, httpStatus: result.status, response: result.body || {},
+    });
+    return result.body || {};
+  } catch (error) {
+    console.error("JazzCash status inquiry failed", JSON.stringify({
+      paymentId: String(payment._id), orderId: payment.providerOrderId, version, endpoint,
+      errorName: error.name, errorMessage: error.message,
+    }));
+    throw error;
+  }
 }
 
 function inquiryConfirmsPaid(body, payment, config) {
@@ -242,12 +286,22 @@ router.post("/card/create-payment", requireAuth, async (req, res) => {
 async function processNotification(req, res) {
   try {
     const body = req.method === "GET" ? (req.query || {}) : (req.body || {});
+    const ref = String(body.pp_TxnRefNo || "");
+    const route = "/api/jazzcash" + req.path;
+    const sendJson = (status, payload) => {
+      logJazzCashExchange("notification_response", {
+        method: req.method, route, orderId: ref || null, httpStatus: status, response: payload,
+      });
+      return res.status(status).json(payload);
+    };
+    logJazzCashExchange("notification_request", {
+      method: req.method, route, orderId: ref || null, request: body,
+    });
     const config = getConfig();
     requireConfig(config, ["merchantId", "password", "integritySalt"]);
-    const ref = String(body.pp_TxnRefNo || "");
-    if (!ref || !validHash(body, config.integritySalt)) return res.status(400).json({ success: false, message: "Invalid JazzCash notification hash or reference." });
+    if (!ref || !validHash(body, config.integritySalt)) return sendJson(400, { success: false, message: "Invalid JazzCash notification hash or reference." });
     const payment = await Payment.findOne({ method: "jazzcash", providerOrderId: ref });
-    if (!payment) return res.status(404).json({ success: false, message: "Payment not found." });
+    if (!payment) return sendJson(404, { success: false, message: "Payment not found." });
     payment.ipnPayload = body;
     await payment.save();
     const inquiry = await inquirePayment(payment);
@@ -259,11 +313,25 @@ async function processNotification(req, res) {
       target.searchParams.set("provider", "jazzcash");
       target.searchParams.set("status", payment.status === "paid" ? "success" : "pending");
       target.searchParams.set("reference", ref);
+      logJazzCashExchange("notification_response", {
+        method: req.method, route, orderId: ref, httpStatus: 303,
+        response: { redirectTo: target.toString() },
+      });
       return res.redirect(303, target.toString());
     }
-    return res.status(200).json({ pp_ResponseCode: SUCCESS_RESPONSE_CODE, pp_ResponseMessage: "IPN received successfully", pp_SecureHash: "" });
+    return sendJson(200, { pp_ResponseCode: SUCCESS_RESPONSE_CODE, pp_ResponseMessage: "IPN received successfully", pp_SecureHash: "" });
   } catch (error) {
-    console.error("JazzCash IPN/callback failed:", error.message);
+    const body = req.method === "GET" ? (req.query || {}) : (req.body || {});
+    const ref = String(body.pp_TxnRefNo || "");
+    const route = "/api/jazzcash" + req.path;
+    console.error("JazzCash IPN/callback failed", JSON.stringify({
+      method: req.method, route, orderId: ref || null,
+      errorName: error.name, errorMessage: error.message,
+    }));
+    logJazzCashExchange("notification_response", {
+      method: req.method, route, orderId: ref || null, httpStatus: 500,
+      response: { success: false, message: "Unable to process JazzCash notification." },
+    });
     return res.status(500).json({ success: false, message: "Unable to process JazzCash notification." });
   }
 }
