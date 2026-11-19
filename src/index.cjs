@@ -36,7 +36,19 @@ const corsOptions = {
   credentials: true,
 };
 
-app.use(cors(corsOptions));
+const standardCors = cors(corsOptions);
+const jazzCashCallbackCors = cors({
+  ...corsOptions,
+  origin: "https://onlinepayments.jazzcash.com.pk",
+});
+
+app.use((req, res, next) => {
+  const isJazzCashNotification = /^\/api\/jazzcash\/(?:callback|ipn)\/?$/.test(req.path);
+  if (isJazzCashNotification && req.get("Origin") === "https://onlinepayments.jazzcash.com.pk") {
+    return jazzCashCallbackCors(req, res, next);
+  }
+  return standardCors(req, res, next);
+});
 app.options("*", cors(corsOptions));
 /* ===============================
    🧠 MIDDLEWARE

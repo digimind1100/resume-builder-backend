@@ -123,7 +123,7 @@ async function inquirePayment(payment) {
   const config = getConfig();
   requireConfig(config, ["merchantId", "password", "integritySalt"]);
   const version = payment.jazzcashVersion || (payment.jazzcashType === "card" ? "1.1" : "2.0");
-  const url = config.apiBase + "/api/v" + (version === "1.1" ? "v1/rest" : "v2/rest") + "/payments/status/inquiry";
+  const url = config.apiBase + "/api/" + (version === "1.1" ? "v1/rest" : "v2/rest") + "/payments/status/inquiry";
   const payload = inquiryPayload(payment.providerOrderId, version, config);
   const endpoint = new URL(url).pathname;
   logJazzCashExchange("status_inquiry_request", {
