@@ -72,6 +72,11 @@ const paymentSchema = new mongoose.Schema(
       default: null,
     },
 
+    jazzcashReturnUrl: {
+      type: String,
+      default: null,
+    },
+
     providerResponse: {
       type: mongoose.Schema.Types.Mixed,
       default: null,

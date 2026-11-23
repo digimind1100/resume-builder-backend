@@ -65,6 +65,18 @@ function requireConfig(config, fields) {
   }
 }
 
+function safeFrontendReturnUrl(candidate, config) {
+  const fallback = new URL(config.frontendReturnUrl || "https://resumebuilder.pk/");
+  const allowedHosts = new Set(["resumebuilder.pk", "www.resumebuilder.pk", fallback.hostname]);
+  try {
+    const target = new URL(candidate || fallback.toString(), fallback.origin);
+    if (target.protocol !== "https:" || !allowedHosts.has(target.hostname)) return fallback.toString();
+    return target.toString();
+  } catch (_) {
+    return fallback.toString();
+  }
+}
+
 function transactionUrl(version, type) {
   const config = getConfig();
   const root = `${config.apiBase}/api`;
@@ -163,6 +175,39 @@ function inquiryConfirmsPaid(body, payment, config) {
   return Number.isFinite(amount) || payment.jazzcashVersion === "1.1";
 }
 
+function inquiryConfirmsFailed(body, payment, config) {
+  if (!body || !validHash(body, config.integritySalt)) return false;
+  if (body.pp_TxnRefNo && body.pp_TxnRefNo !== payment.providerOrderId) return false;
+  if (body.pp_MerchantID && body.pp_MerchantID !== config.merchantId) return false;
+  if (body.pp_TxnCurrency && body.pp_TxnCurrency !== "PKR") return false;
+
+  const status = String(body.pp_Status || "").trim().toLowerCase();
+  if (["failed", "declined", "rejected", "cancelled", "canceled", "expired", "error"].includes(status)) {
+    return true;
+  }
+
+  const transactionResponseCode = String(body.pp_ResponseCode || "");
+  if (payment.jazzcashType === "card" && transactionResponseCode && transactionResponseCode !== "000") {
+    return true;
+  }
+
+  // JazzCash v1.1 card inquiry uses PaymentResponseCode 121 for a successful
+  // completed transaction. A different signed final payment code is a failure.
+  return payment.jazzcashType === "card"
+    && status === "completed"
+    && Boolean(body.pp_PaymentResponseCode)
+    && String(body.pp_PaymentResponseCode) !== "121";
+}
+
+function makeReturnUrl(payment, status, reference) {
+  const fallback = "https://resumebuilder.pk/";
+  const target = new URL(payment.jazzcashReturnUrl || fallback);
+  target.searchParams.set("provider", "jazzcash");
+  target.searchParams.set("status", status);
+  target.searchParams.set("reference", reference);
+  return target;
+}
+
 async function markPaid(payment, providerResponse) {
   if (!payment || payment.status === "paid") return;
   const user = await User.findById(payment.userId);
@@ -173,7 +218,7 @@ async function markPaid(payment, providerResponse) {
   await payment.save();
 }
 
-async function createPaymentRecord(user, type, ref, version, config) {
+async function createPaymentRecord(user, type, ref, version, config, jazzcashReturnUrl = null) {
   return Payment.create({
     userId: user._id,
     amount: config.premiumAmount,
@@ -184,6 +229,7 @@ async function createPaymentRecord(user, type, ref, version, config) {
     status: "pending",
     jazzcashType: type,
     jazzcashVersion: version,
+    jazzcashReturnUrl,
   });
 }
 
@@ -263,6 +309,7 @@ router.post("/card/create-payment", requireAuth, async (req, res) => {
     const config = getConfig();
     requireConfig(config, ["merchantId", "password", "integritySalt", "returnUrl"]);
     if (!(config.premiumAmount > 0)) return res.status(500).json({ success: false, message: "JazzCash amount is not configured." });
+    const frontendReturnUrl = safeFrontendReturnUrl(req.body?.returnUrl, config);
     const ref = newReference();
     const now = new Date();
     const params = addHash({
@@ -275,7 +322,7 @@ router.post("/card/create-payment", requireAuth, async (req, res) => {
       pp_ReturnURL: config.returnUrl, pp_BankID: "", pp_ProductID: "",
       pp_SubMerchantID: "", ppmpf_1: "", ppmpf_2: "", ppmpf_3: "", ppmpf_4: "", ppmpf_5: "",
     }, config.integritySalt);
-    const payment = await createPaymentRecord(req.user, "card", ref, "1.1", config);
+    const payment = await createPaymentRecord(req.user, "card", ref, "1.1", config, frontendReturnUrl);
     return res.status(201).json({ success: true, paymentId: payment._id, orderId: ref, status: "pending", action: config.checkoutUrl, fields: params });
   } catch (error) {
     console.error("JazzCash card checkout setup failed:", error.message);
@@ -304,18 +351,39 @@ async function processNotification(req, res) {
     if (!payment) return sendJson(404, { success: false, message: "Payment not found." });
     payment.ipnPayload = body;
     await payment.save();
-    const inquiry = await inquirePayment(payment);
+    let inquiry;
+    try {
+      inquiry = await inquirePayment(payment);
+    } catch (error) {
+      if (req.path.endsWith("callback")) {
+        if (payment.status !== "paid" && inquiryConfirmsFailed(body, payment, config)) {
+          payment.status = "rejected";
+          payment.providerResponse = body;
+          await payment.save();
+        }
+        const resultStatus = payment.status === "rejected" ? "failure" : payment.status === "paid" ? "success" : "pending";
+        const target = makeReturnUrl(payment, resultStatus, ref);
+        logJazzCashExchange("notification_response", {
+          method: req.method, route, orderId: ref, httpStatus: 303,
+          response: { redirectTo: target.toString(), status: resultStatus },
+        });
+        return res.redirect(303, target.toString());
+      }
+      throw error;
+    }
     payment.providerResponse = inquiry;
     await payment.save();
     if (inquiryConfirmsPaid(inquiry, payment, config)) await markPaid(payment, inquiry);
+    else if (payment.status !== "paid" && inquiryConfirmsFailed(inquiry, payment, config)) {
+      payment.status = "rejected";
+      await payment.save();
+    }
     if (req.path.endsWith("callback")) {
-      const target = new URL(config.frontendReturnUrl || "https://resumebuilder.pk/payment-result");
-      target.searchParams.set("provider", "jazzcash");
-      target.searchParams.set("status", payment.status === "paid" ? "success" : "pending");
-      target.searchParams.set("reference", ref);
+      const resultStatus = payment.status === "paid" ? "success" : payment.status === "rejected" ? "failure" : "pending";
+      const target = makeReturnUrl(payment, resultStatus, ref);
       logJazzCashExchange("notification_response", {
         method: req.method, route, orderId: ref, httpStatus: 303,
-        response: { redirectTo: target.toString() },
+        response: { redirectTo: target.toString(), status: resultStatus },
       });
       return res.redirect(303, target.toString());
     }
@@ -341,6 +409,38 @@ router.get("/ipn", processNotification);
 router.post("/callback", processNotification);
 router.get("/callback", processNotification);
 
+router.get("/return-status/:orderId", requireAuth, async (req, res) => {
+  try {
+    const config = getConfig();
+    requireConfig(config, ["merchantId", "password", "integritySalt"]);
+    const payment = await Payment.findOne({
+      userId: req.user.id,
+      method: "jazzcash",
+      providerOrderId: req.params.orderId,
+    });
+    if (!payment) return res.status(404).json({ success: false, message: "JazzCash payment was not found." });
+
+    if (payment.status === "pending") {
+      const inquiry = await inquirePayment(payment);
+      payment.providerResponse = inquiry;
+      if (inquiryConfirmsPaid(inquiry, payment, config)) {
+        await markPaid(payment, inquiry);
+      } else if (inquiryConfirmsFailed(inquiry, payment, config)) {
+        payment.status = "rejected";
+        await payment.save();
+      } else {
+        await payment.save();
+      }
+    }
+
+    const status = payment.status === "paid" ? "success" : payment.status === "rejected" ? "failed" : "pending";
+    return res.json({ success: true, status });
+  } catch (error) {
+    console.error("JazzCash return status check failed:", error.message);
+    return res.status(error.missing ? 503 : 502).json({ success: false, status: "pending", message: "Unable to confirm the JazzCash payment yet." });
+  }
+});
+
 async function syncPendingJazzCashPayment(user, providerOrderId = null) {
   const config = getConfig();
   if (!config.merchantId || !config.password || !config.integritySalt) return false;
@@ -355,6 +455,11 @@ async function syncPendingJazzCashPayment(user, providerOrderId = null) {
     const inquiry = await inquirePayment(payment);
     payment.providerResponse = inquiry;
     await payment.save();
+    if (inquiryConfirmsFailed(inquiry, payment, config)) {
+      payment.status = "rejected";
+      await payment.save();
+      return false;
+    }
     if (!inquiryConfirmsPaid(inquiry, payment, config)) return false;
     await markPaid(payment, inquiry);
     return true;
