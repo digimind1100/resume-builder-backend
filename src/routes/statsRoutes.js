@@ -71,9 +71,11 @@ router.get("/", async (req, res) => {
 router.get("/download/access", requireAuth, async (req, res) => {
   try {
     const isExcludedDownloadCounterUser = isDownloadCounterExcluded(req.user);
+    const review = await Review.findOne({ userId: req.user._id }).select("status");
+    const hasReviewAccess = ["pending", "approved"].includes(review?.status);
     const downloadState = isExcludedDownloadCounterUser
       ? getExcludedDownloadSuccessState(req.user)
-      : getPdfDownloadState(req.user);
+      : getPdfDownloadState(req.user, new Date(), hasReviewAccess);
 
     res.json({
       success: true,
@@ -87,6 +89,8 @@ router.get("/download/access", requireAuth, async (req, res) => {
       pdfDownloadCount: downloadState.pdfDownloadCount,
       wordDownloadCount: downloadState.wordDownloadCount,
       remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
+      freeDownloadAllowance: downloadState.freeDownloadAllowance,
+      hasReviewAccess,
       hasPaidAccess: downloadState.hasPaidAccess,
       accessUntil: req.user?.accessUntil,
     });
@@ -123,9 +127,11 @@ router.post("/download", requireAuth, async (req, res) => {
 
     const now = new Date();
     const isExcludedDownloadCounterUser = isDownloadCounterExcluded(req.user);
+    const review = await Review.findOne({ userId: req.user._id }).select("status");
+    const hasReviewAccess = ["pending", "approved"].includes(review?.status);
     const downloadState = isExcludedDownloadCounterUser
       ? getExcludedDownloadSuccessState(req.user, now)
-      : getPdfDownloadState(req.user, now);
+      : getPdfDownloadState(req.user, now, hasReviewAccess);
 
     if (!isExcludedDownloadCounterUser && downloadState.paymentRequired) {
       return res.status(402).json({
@@ -134,7 +140,9 @@ router.post("/download", requireAuth, async (req, res) => {
         canDownloadPdf: false,
         userId: req.user?._id,
         email: req.user?.email,
-        message: "Free resume download already used. Please upgrade to continue downloading.",
+        message: hasReviewAccess
+          ? "You have used all 3 free downloads available after submitting a review."
+          : "Please submit a review before downloading a resume.",
         pdfDownloadCount: downloadState.pdfDownloadCount,
       wordDownloadCount: downloadState.wordDownloadCount,
         remainingFreePdfDownloads: 0,
@@ -155,11 +163,15 @@ router.post("/download", requireAuth, async (req, res) => {
       const firstField = isWord ? "firstWordDownloadedAt" : "firstPdfDownloadedAt";
       const lastField = isWord ? "lastWordDownloadedAt" : "lastPdfDownloadedAt";
       req.user[countField] = downloadState[countField] + 1;
+      if (hasReviewAccess && !downloadState.hasPaidAccess) {
+        req.user.reviewFreeDownloadCount =
+          Math.max(0, Number(req.user.reviewFreeDownloadCount) || 0) + 1;
+      }
       req.user[lastField] = now;
       if (!req.user[firstField]) req.user[firstField] = now;
       await req.user.save();
 
-      updatedDownloadState = getPdfDownloadState(req.user, now);
+      updatedDownloadState = getPdfDownloadState(req.user, now, hasReviewAccess);
       const increment =
         type === "ai" ? { aiDownloads: 1 } : { nonAiDownloads: 1 };
 
@@ -182,6 +194,8 @@ router.post("/download", requireAuth, async (req, res) => {
       wordDownloadCount: updatedDownloadState.wordDownloadCount,
       remainingFreePdfDownloads:
         updatedDownloadState.remainingFreePdfDownloads,
+      freeDownloadAllowance: updatedDownloadState.freeDownloadAllowance,
+      hasReviewAccess,
       accessUntil: req.user?.accessUntil,
       stats: {
         aiDownloads: stats.aiDownloads,

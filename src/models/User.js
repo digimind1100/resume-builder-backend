@@ -105,6 +105,7 @@ const userSchema = new mongoose.Schema(
     },
 
     wordDownloadCount: { type: Number, default: 0, min: 0 },
+    reviewFreeDownloadCount: { type: Number, default: 0, min: 0 },
     firstWordDownloadedAt: { type: Date, default: null },
     lastWordDownloadedAt: { type: Date, default: null },
 

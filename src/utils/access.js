@@ -6,12 +6,20 @@ function hasActivePaidAccess(user, now = new Date()) {
   return new Date(user.accessUntil).getTime() > now.getTime();
 }
 
-function getPdfDownloadState(user, now = new Date()) {
+function getPdfDownloadState(user, now = new Date(), hasReviewAccess = false) {
   const pdfDownloadCount = Math.max(0, Number(user?.pdfDownloadCount) || 0);
   const wordDownloadCount = Math.max(0, Number(user?.wordDownloadCount) || 0);
   const hasPaidAccess = hasActivePaidAccess(user, now);
-  // Keep the existing shared free allowance across PDF and Word.
-  const freePdfDownloadUsed = pdfDownloadCount + wordDownloadCount >= 1;
+  // A submitted review grants three shared PDF/Word downloads.
+  // Keep Pakistan's existing one-download allowance. International users
+  // receive three downloads once their review has been submitted.
+  const freeDownloadAllowance = hasReviewAccess
+    ? (String(user?.countryCode || "").toUpperCase() === "PK" ? 1 : 3)
+    : 0;
+  const freeDownloadCount = hasReviewAccess
+    ? Math.max(0, Number(user?.reviewFreeDownloadCount) || 0)
+    : 0;
+  const freePdfDownloadUsed = freeDownloadCount >= freeDownloadAllowance;
   // Voters receive free resume downloads only until the shared campaign end date.
   const campaignAccess = user?.pricingVoteFreeUntil && new Date(user.pricingVoteFreeUntil).getTime() > now.getTime();
   const canDownloadPdf = Boolean(campaignAccess) || hasPaidAccess || !freePdfDownloadUsed;
@@ -20,7 +28,8 @@ function getPdfDownloadState(user, now = new Date()) {
     pdfDownloadCount,
     wordDownloadCount,
     freePdfDownloadUsed,
-    remainingFreePdfDownloads: freePdfDownloadUsed ? 0 : 1,
+    remainingFreePdfDownloads: Math.max(0, freeDownloadAllowance - freeDownloadCount),
+    freeDownloadAllowance,
     hasPaidAccess,
     canDownloadPdf,
     paymentRequired: !canDownloadPdf,

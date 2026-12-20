@@ -39,7 +39,7 @@ async function getReviewGate(userId) {
 
 function buildAuthUser(user, reviewGate) {
   const hasPaidAccess = hasActivePaidAccess(user);
-  const downloadState = getPdfDownloadState(user);
+  const downloadState = getPdfDownloadState(user, new Date(), reviewGate.hasReviewAccess);
   const coverLetterState = getCoverLetterState(user);
 
   return {
@@ -58,6 +58,7 @@ function buildAuthUser(user, reviewGate) {
     paymentRequired: downloadState.paymentRequired,
     pdfDownloadCount: downloadState.pdfDownloadCount,
     remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
+    freeDownloadAllowance: downloadState.freeDownloadAllowance,
     canGenerateCoverLetter: coverLetterState.canGenerateCoverLetter,
     coverLetterPaymentRequired: coverLetterState.paymentRequired,
     coverLetterGenerateCount: coverLetterState.coverLetterGenerateCount,

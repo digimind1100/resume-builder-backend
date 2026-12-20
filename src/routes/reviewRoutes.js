@@ -35,7 +35,6 @@ function cleanReviewPhotoUrl(photoUrl) {
 router.post("/", requireAuth, async (req, res) => {
   try {
     const { name, rating, comment, templateId, gender, showPhoto, photoUrl } = req.body;
-    const downloadState = getPdfDownloadState(req.user);
     const cleanComment = typeof comment === "string" ? comment.trim() : "";
     const cleanGender =
       typeof gender === "string" && ALLOWED_REVIEW_GENDERS.has(gender.toLowerCase())
@@ -67,6 +66,11 @@ router.post("/", requireAuth, async (req, res) => {
     }
 
     const existingReview = await Review.findOne({ userId: req.user._id });
+    const downloadState = getPdfDownloadState(
+      req.user,
+      new Date(),
+      reviewAllowsAccess(existingReview) || !existingReview
+    );
 
     if (existingReview && reviewAllowsAccess(existingReview)) {
       return res.json({
@@ -118,7 +122,11 @@ router.get("/status", requireAuth, async (req, res) => {
     const review = await Review.findOne({ userId: req.user._id }).select(
       "status createdAt updatedAt"
     );
-    const downloadState = getPdfDownloadState(req.user);
+    const downloadState = getPdfDownloadState(
+      req.user,
+      new Date(),
+      reviewAllowsAccess(review)
+    );
 
     res.json({
       success: true,
@@ -128,6 +136,8 @@ router.get("/status", requireAuth, async (req, res) => {
       paymentRequired: downloadState.paymentRequired,
       reviewStatus: review?.status || null,
       hasReviewAccess: reviewAllowsAccess(review),
+      freeDownloadAllowance: downloadState.freeDownloadAllowance,
+      remainingFreePdfDownloads: downloadState.remainingFreePdfDownloads,
     });
   } catch (err) {
     console.error("Review status error:", err.message);
